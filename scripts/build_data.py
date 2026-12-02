@@ -54,7 +54,7 @@ EXTRA_LEAGUES = {
 COLS = ["d", "t", "s", "h", "a", "fh", "fa", "hh", "ha",
         "oH", "oD", "oA", "cH", "cD", "cA", "oO", "oU", "cO", "cU",
         "ahL", "ahH", "ahA", "cahL", "cahH", "cahA"]
-SCHEMA = 2  # 2: Bet365 Asya handikap alanları eklendi
+SCHEMA = 3  # 2: Bet365 Asya handikap · 3: bwin ve BetVictor ayrı veri setleri
 # Kaynak sütun adı -> bizim alan
 ODDS_MAP = {
     "B365H": "oH", "B365D": "oD", "B365A": "oA",
@@ -164,8 +164,37 @@ def norm_team(n):
     return re.sub(r"[^a-z0-9]", "", (n or "").lower())
 
 
-def parse_csv(text, season_label=None):
-    """football-data biçimindeki CSV'yi standart kayıtlara çevirir."""
+BASIC = ["d", "t", "s", "h", "a", "fh", "fa", "hh", "ha", "oH", "oD", "oA", "cH", "cD", "cA"]
+# Her bahisçi ayrı veri seti. Sadece kaynakta o bahisçinin adıyla etiketli sütunlar kullanılır.
+BOOKS = {
+    "b365": {"name": "Bet365", "dir": DATA, "cols": COLS, "map": ODDS_MAP, "alt": {}, "lines": LINE_MAP},
+    "bw": {"name": "bwin (Bet&Win)", "dir": os.path.join(DATA, "books", "bw"), "cols": BASIC,
+           "map": {"BWH": "oH", "BWD": "oD", "BWA": "oA", "BWCH": "cH", "BWCD": "cD", "BWCA": "cA"},
+           "alt": {}, "lines": {}},
+    # VC Bet = BetVictor'un eski adı (football-data notları: "VC Bet ... now BetVictor"); BV sütunu yoksa VC kullanılır
+    "bv": {"name": "BetVictor", "dir": os.path.join(DATA, "books", "bv"), "cols": BASIC,
+           "map": {"BVH": "oH", "BVD": "oD", "BVA": "oA", "BVCH": "cH", "BVCD": "cD", "BVCA": "cA"},
+           "alt": {"VCH": "oH", "VCD": "oD", "VCA": "oA", "VCCH": "cH", "VCCD": "cD", "VCCA": "cA"}, "lines": {}},
+}
+FIELD_NOTES = {
+    "b365": {
+        "oH/oD/oA": "Bet365 B365H/D/A - erken (pre-closing) oran; Cuma/Salı öğleden sonra toplanır. Gerçek açılış oranı değildir.",
+        "cH/cD/cA": "Bet365 B365CH/CD/CA - kapanış oranı.",
+        "oO/oU": "Bet365 B365>2.5 / B365<2.5 - erken 2.5 üst/alt.",
+        "cO/cU": "Bet365 B365C>2.5 / B365C<2.5 - kapanış 2.5 üst/alt.",
+        "hh/ha": "İlk yarı golleri (HTHG/HTAG).",
+        "ahL/ahH/ahA": "Bet365 Asya handikap: çizgi (B365AH, yoksa AHh) ve ev/deplasman oranı (B365AHH/B365AHA) - erken.",
+        "cahL/cahH/cahA": "Bet365 Asya handikap kapanış: çizgi (B365CAH, yoksa AHCh) ve oranlar (B365CAHH/B365CAHA).",
+    },
+    "bw": {"oH/oD/oA": "Bet&Win (bwin) BWH/BWD/BWA - erken (pre-closing) oran.", "cH/cD/cA": "bwin BWCH/BWCD/BWCA - kapanış."},
+    "bv": {"oH/oD/oA": "BetVictor BVH/BVD/BVA - erken oran; eski sezonlarda VC Bet (BetVictor'un eski adı) VCH/VCD/VCA.",
+           "cH/cD/cA": "BetVictor BVCH/BVCD/BVCA (eski: VCCH/VCCD/VCCA) - kapanış."},
+}
+
+
+def parse_csv(text, season_label=None, book="b365"):
+    """football-data biçimindeki CSV'yi seçili bahisçi için standart kayıtlara çevirir."""
+    B = BOOKS[book]
     rows = []
     reader = csv.reader(io.StringIO(text))
     try:
@@ -182,7 +211,7 @@ def parse_csv(text, season_label=None):
                 return r[i]
         return None
 
-    present = {k: (k in idx) for k in ODDS_MAP}
+    present = {k: (k in idx) for k in list(B["map"]) + list(B["alt"])}
     for r in reader:
         if not r or all(not c.strip() for c in r):
             continue
@@ -191,26 +220,29 @@ def parse_csv(text, season_label=None):
         a = (g(r, "AwayTeam", "Away", "AT") or "").strip()
         if not d or not h or not a:
             continue
-        rec = {c: None for c in COLS}
+        rec = {c: None for c in B["cols"]}
         rec.update(d=d, h=h, a=a, t=(g(r, "Time") or "").strip() or None)
         rec["s"] = season_label or (g(r, "Season") or "").strip() or None
         rec["fh"] = inum(g(r, "FTHG", "HG"))
         rec["fa"] = inum(g(r, "FTAG", "AG"))
         rec["hh"] = inum(g(r, "HTHG"))
         rec["ha"] = inum(g(r, "HTAG"))
-        for src, dst in ODDS_MAP.items():
+        for src, dst in B["map"].items():
             if present[src]:
                 rec[dst] = fnum(g(r, src))
-        for dst, names in LINE_MAP.items():
+        for src, dst in B["alt"].items():
+            if present[src] and rec[dst] is None:
+                rec[dst] = fnum(g(r, src))
+        for dst, names in B["lines"].items():
             for n in names:
                 x = fline(g(r, n))
                 if x is not None:
                     rec[dst] = x
                     break
-        # çizgisiz handikap oranı anlamsız; oranı olmayan çizgi de
-        for L, H, A in (("ahL", "ahH", "ahA"), ("cahL", "cahH", "cahA")):
-            if rec[L] is None or (rec[H] is None and rec[A] is None):
-                rec[L] = rec[H] = rec[A] = None
+        if B["lines"]:
+            for L, H, A in (("ahL", "ahH", "ahA"), ("cahL", "cahH", "cahA")):
+                if rec[L] is None or (rec[H] is None and rec[A] is None):
+                    rec[L] = rec[H] = rec[A] = None
         rows.append(rec)
     return rows, present
 
@@ -226,7 +258,7 @@ def norm_extra_season(s, d):
     return d[:4] if d else None
 
 
-def has_b365(rec):
+def has_odds(rec):
     return any(rec[k] is not None for k in ("oH", "oD", "oA", "cH", "cD", "cA"))
 
 
@@ -234,24 +266,27 @@ def key(rec):
     return f"{rec['d']}|{norm_team(rec['h'])}|{norm_team(rec['a'])}"
 
 
-def load_existing(code):
-    p = os.path.join(LEAGUE_DIR, f"{code}.json")
+def league_dir(book):
+    return os.path.join(BOOKS[book]["dir"], "leagues")
+
+
+def load_existing(code, book="b365"):
+    p = os.path.join(league_dir(book), f"{code}.json")
     if not os.path.exists(p):
         return {}
     with open(p, encoding="utf-8") as f:
         j = json.load(f)
-    cols = j["cols"]
     out = {}
     for row in j["rows"]:
-        rec = {c: None for c in COLS}
-        for c, v in zip(cols, row):
+        rec = {c: None for c in BOOKS[book]["cols"]}
+        for c, v in zip(j["cols"], row):
             if c in rec:
                 rec[c] = v
         out[key(rec)] = rec
     return out
 
 
-def merge(existing, new_rows, stats):
+def merge(existing, new_rows, stats, cols):
     for rec in new_rows:
         k = key(rec)
         old = existing.get(k)
@@ -260,7 +295,7 @@ def merge(existing, new_rows, stats):
             stats["added"] += 1
             continue
         stats["dup"] += 1
-        for c in COLS:
+        for c in cols:
             nv = rec[c]
             if nv is None:
                 continue
@@ -276,24 +311,25 @@ def coverage(recs):
     n = len(recs)
     def pct(f):
         return round(100 * sum(1 for r in recs if f(r)) / n, 1) if n else 0
-    return {
+    out = {
         "n": n,
         "pre1x2": pct(lambda r: r["oH"] is not None),
         "close1x2": pct(lambda r: r["cH"] is not None),
         "ht": pct(lambda r: r["hh"] is not None),
-        "ou": pct(lambda r: r["oO"] is not None),
-        "closeOU": pct(lambda r: r["cO"] is not None),
         "ft": pct(lambda r: r["fh"] is not None),
-        "ah": pct(lambda r: r["ahH"] is not None),
-        "closeAH": pct(lambda r: r["cahH"] is not None),
     }
+    if recs and "oO" in recs[0]:
+        out.update(ou=pct(lambda r: r["oO"] is not None), closeOU=pct(lambda r: r["cO"] is not None),
+                   ah=pct(lambda r: r["ahH"] is not None), closeAH=pct(lambda r: r["cahH"] is not None))
+    return out
 
 
-def write_league(code, recs):
+def write_league(code, recs, book="b365"):
+    cols = BOOKS[book]["cols"]
     recs = sorted(recs.values(), key=lambda r: (r["d"], r["h"]))
-    os.makedirs(LEAGUE_DIR, exist_ok=True)
-    body = {"code": code, "cols": COLS, "rows": [[r[c] for c in COLS] for r in recs]}
-    p = os.path.join(LEAGUE_DIR, f"{code}.json")
+    os.makedirs(league_dir(book), exist_ok=True)
+    body = {"code": code, "cols": cols, "rows": [[r[c] for c in cols] for r in recs]}
+    p = os.path.join(league_dir(book), f"{code}.json")
     with open(p, "w", encoding="utf-8") as f:
         json.dump(body, f, ensure_ascii=False, separators=(",", ":"))
     seasons = {}
@@ -311,33 +347,41 @@ def write_league(code, recs):
 
 
 def build_fixtures(local=None):
-    """football-data.co.uk/fixtures.csv -> data/fixtures.json (yaklaşan maçlar + Bet365 oranları)."""
+    """football-data.co.uk/fixtures.csv -> her bahisçi için fixtures.json (yaklaşan maçlar + oranlar)."""
     url = f"{BASE}/fixtures.csv"
     raw, status = fetch(url, local, "fixtures.csv")
     if raw is None:
-        return {"status": status, "url": url, "matches": 0}
-    reader = csv.DictReader(io.StringIO(decode(raw)))
-    rows = []
-    for r in reader:
-        r = {(k or "").strip().lstrip("﻿"): (v if isinstance(v, str) else "") for k, v in r.items()}
-        d = pdate(r.get("Date"))
-        h, a = (r.get("HomeTeam") or "").strip(), (r.get("AwayTeam") or "").strip()
-        if not d or not h or not a:
-            continue
-        rec = {"lg": (r.get("Div") or "").strip(), "d": d, "t": (r.get("Time") or "").strip(), "h": h, "a": a}
-        for src, dst in ODDS_MAP.items():
-            rec[dst] = fnum(r.get(src))
-        for dst, names in LINE_MAP.items():
-            rec[dst] = next((x for x in (fline(r.get(n)) for n in names) if x is not None), None)
-        if rec["ahL"] is None or rec["ahH"] is None:
-            rec["ahL"] = rec["ahH"] = rec["ahA"] = None
-        rows.append(rec)
-    rows.sort(key=lambda x: (x["d"], x["t"], x["lg"]))
+        return {b: {"status": status, "url": url, "matches": 0} for b in BOOKS}
+    text = decode(raw)
     now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    with open(os.path.join(DATA, "fixtures.json"), "w", encoding="utf-8") as f:
-        json.dump({"generated_at": now, "source": url, "rows": rows}, f, ensure_ascii=False, separators=(",", ":"))
-    with_b365 = sum(1 for x in rows if x["oH"])
-    return {"status": "ok", "url": url, "matches": len(rows), "b365": with_b365, "at": now}
+    out = {}
+    for book, B in BOOKS.items():
+        rows = []
+        for r in csv.DictReader(io.StringIO(text)):
+            r = {(k or "").strip().lstrip("﻿"): (v if isinstance(v, str) else "") for k, v in r.items()}
+            d = pdate(r.get("Date"))
+            h, a = (r.get("HomeTeam") or "").strip(), (r.get("AwayTeam") or "").strip()
+            if not d or not h or not a:
+                continue
+            rec = {"lg": (r.get("Div") or "").strip(), "d": d, "t": (r.get("Time") or "").strip(), "h": h, "a": a}
+            for src, dst in B["map"].items():
+                rec[dst] = fnum(r.get(src))
+            for src, dst in B["alt"].items():
+                if rec.get(dst) is None:
+                    rec[dst] = fnum(r.get(src))
+            if B["lines"]:
+                for dst, names in B["lines"].items():
+                    rec[dst] = next((x for x in (fline(r.get(n)) for n in names) if x is not None), None)
+                if rec["ahL"] is None or rec["ahH"] is None:
+                    rec["ahL"] = rec["ahH"] = rec["ahA"] = None
+            rows.append(rec)
+        rows.sort(key=lambda x: (x["d"], x["t"], x["lg"]))
+        os.makedirs(B["dir"], exist_ok=True)
+        with open(os.path.join(B["dir"], "fixtures.json"), "w", encoding="utf-8") as f:
+            json.dump({"generated_at": now, "source": url, "book": book, "rows": rows}, f,
+                      ensure_ascii=False, separators=(",", ":"))
+        out[book] = {"status": "ok", "url": url, "matches": len(rows), "with_odds": sum(1 for x in rows if x.get("oH")), "at": now}
+    return out
 
 
 def main():
@@ -348,48 +392,65 @@ def main():
     ap.add_argument("--delay", type=float, default=0.4)
     args = ap.parse_args()
 
-    os.makedirs(LEAGUE_DIR, exist_ok=True)
-    man_path = os.path.join(DATA, "manifest.json")
-    manifest = json.load(open(man_path, encoding="utf-8")) if os.path.exists(man_path) else {"leagues": {}}
-    if manifest.get("schema", 1) < SCHEMA and not args.local:
-        print(f"Şema {manifest.get('schema', 1)} → {SCHEMA}: yeni alanlar için tüm arşiv yeniden taranıyor")
+    manifests = {}
+    for book, B in BOOKS.items():
+        os.makedirs(league_dir(book), exist_ok=True)
+        mp = os.path.join(B["dir"], "manifest.json")
+        manifests[book] = json.load(open(mp, encoding="utf-8")) if os.path.exists(mp) else {"leagues": {}}
+    if min(m.get("schema", 1) for m in manifests.values()) < SCHEMA and not args.local:
+        print(f"Şema → {SCHEMA}: yeni alanlar/bahisçiler için tüm arşiv yeniden taranıyor")
         args.full = True
     log = []
     only = set(args.leagues.split(",")) if args.leagues else None
-    total = {"added": 0, "dup": 0, "filled": 0, "corrected": 0, "skipped_no_b365": 0, "files": 0, "errors": 0}
+    totals = {b: {"added": 0, "dup": 0, "filled": 0, "corrected": 0, "skipped_no_odds": 0} for b in BOOKS}
+    files = {"files": 0, "errors": 0}
+
+    def process(code, country, name, ltype, src_url, sources):
+        """sources: [(url, raw_text, season_label)] - her dosya bir kez indirilir, tüm bahisçiler için ayrıştırılır."""
+        entries = [{"url": u, "status": "ok", "odds_rows": {}} for u, _, _ in sources]
+        log.extend(entries)
+        for book, B in BOOKS.items():
+            existing = load_existing(code, book)
+            st = {"added": 0, "dup": 0, "filled": 0, "corrected": 0}
+            for j, (url, text, label) in enumerate(sources):
+                rows, present = parse_csv(text, label, book)
+                if label is None:
+                    for r in rows:
+                        r["s"] = norm_extra_season(r["s"], r["d"])
+                keep = [r for r in rows if has_odds(r)]
+                totals[book]["skipped_no_odds"] += len(rows) - len(keep)
+                merge(existing, keep, st, B["cols"])
+                entries[j]["rows"] = len(rows)
+                entries[j]["odds_rows"][book] = len(keep)
+            if existing:
+                info = write_league(code, existing, book)
+                info.update(country=country, name=name, source="football-data.co.uk", source_url=src_url, type=ltype)
+                manifests[book]["leagues"][code] = info
+            for k in st:
+                totals[book][k] += st[k]
+        print(f"{code:4s} {name:22s} " + " | ".join(
+            f"{b}: {manifests[b]['leagues'].get(code, {}).get('matches', 0):6d}" for b in BOOKS), flush=True)
 
     # --- Ana ligler: sezon sezon dosyalar
     for code, (country, name) in MAIN_LEAGUES.items():
         if only and code not in only:
             continue
-        existing = load_existing(code)
-        stats = {"added": 0, "dup": 0, "filled": 0, "corrected": 0}
-        for sc, label in season_codes(args.full, existing):
+        have = any(load_existing(code, b) for b in ("b365",))
+        sources = []
+        for sc, label in season_codes(args.full, have):
             url = f"{BASE}/mmz4281/{sc}/{code}.csv"
             raw, status = fetch(url, args.local, f"{sc}_{code}.csv")
             if raw is None:
-                if status != "404" and status != "yerel dosya yok":
-                    total["errors"] += 1
+                if status not in ("404", "yerel dosya yok"):
+                    files["errors"] += 1
                     log.append({"url": url, "status": status})
                 continue
-            rows, present = parse_csv(decode(raw), label)
-            keep = [r for r in rows if has_b365(r)]
-            total["skipped_no_b365"] += len(rows) - len(keep)
-            total["files"] += 1
-            merge(existing, keep, stats)
-            log.append({"url": url, "status": "ok", "rows": len(rows), "b365_rows": len(keep),
-                        "b365_cols": [k for k, v in present.items() if v]})
+            files["files"] += 1
+            sources.append((url, decode(raw), label))
             if not args.local:
                 time.sleep(args.delay)
-        if existing:
-            info = write_league(code, existing)
-            info.update(country=country, name=name, source="football-data.co.uk",
-                        source_url=f"{BASE}/data.php", type="main")
-            manifest["leagues"][code] = info
-        for k in stats:
-            total[k] += stats[k]
-        print(f"{code:4s} {name:22s} +{stats['added']:6d} yeni, {stats['dup']:6d} mükerrer, "
-              f"{stats['filled']:5d} dolduruldu, {len(existing):6d} toplam", flush=True)
+        if sources:
+            process(code, country, name, "main", f"{BASE}/data.php", sources)
 
     # --- Ek ligler: tek dosyada tüm sezonlar
     for code, (country, name) in EXTRA_LEAGUES.items():
@@ -399,57 +460,30 @@ def main():
         raw, status = fetch(url, args.local, f"new_{code}.csv")
         if raw is None:
             if status not in ("404", "yerel dosya yok"):
-                total["errors"] += 1
+                files["errors"] += 1
                 log.append({"url": url, "status": status})
             continue
-        rows, present = parse_csv(decode(raw))
-        for r in rows:
-            r["s"] = norm_extra_season(r["s"], r["d"])
-        keep = [r for r in rows if has_b365(r)]
-        total["skipped_no_b365"] += len(rows) - len(keep)
-        total["files"] += 1
-        log.append({"url": url, "status": "ok", "rows": len(rows), "b365_rows": len(keep),
-                    "b365_cols": [k for k, v in present.items() if v]})
-        existing = load_existing(code)
-        stats = {"added": 0, "dup": 0, "filled": 0, "corrected": 0}
-        merge(existing, keep, stats)
-        if existing:
-            info = write_league(code, existing)
-            info.update(country=country, name=name, source="football-data.co.uk",
-                        source_url=f"{BASE}/all_new_data.php", type="extra")
-            manifest["leagues"][code] = info
-        for k in stats:
-            total[k] += stats[k]
-        print(f"{code:4s} {name:22s} {len(rows):6d} satır, B365'li {len(keep):6d}", flush=True)
+        files["files"] += 1
+        process(code, country, name, "extra", f"{BASE}/all_new_data.php", [(url, decode(raw), None)])
         if not args.local:
             time.sleep(args.delay)
 
-    if not only:
-        fx = build_fixtures(args.local)
-        manifest["fixtures"] = fx
-        print("Yaklaşan maçlar:", fx)
-
-    manifest["cols"] = COLS
-    manifest["schema"] = SCHEMA
-    manifest["generated_at"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    manifest["total_matches"] = sum(v["matches"] for v in manifest["leagues"].values())
-    manifest["last_run"] = total
-    manifest["field_notes"] = {
-        "oH/oD/oA": "Bet365 B365H/D/A - erken (pre-closing) oran; Cuma/Salı öğleden sonra toplanır. Gerçek açılış oranı değildir.",
-        "cH/cD/cA": "Bet365 B365CH/CD/CA - kapanış oranı.",
-        "oO/oU": "Bet365 B365>2.5 / B365<2.5 - erken 2.5 üst/alt.",
-        "cO/cU": "Bet365 B365C>2.5 / B365C<2.5 - kapanış 2.5 üst/alt.",
-        "hh/ha": "İlk yarı golleri (HTHG/HTAG).",
-        "ahL/ahH/ahA": "Bet365 Asya handikap: çizgi (B365AH, yoksa AHh) ve ev/deplasman oranı (B365AHH/B365AHA) - erken.",
-        "cahL/cahH/cahA": "Bet365 Asya handikap kapanış: çizgi (B365CAH, yoksa AHCh) ve oranlar (B365CAHH/B365CAHA).",
-    }
-    with open(man_path, "w", encoding="utf-8") as f:
-        json.dump(manifest, f, ensure_ascii=False, indent=1)
+    fx = build_fixtures(args.local) if not only else {}
+    now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    for book, B in BOOKS.items():
+        m = manifests[book]
+        if fx:
+            m["fixtures"] = fx[book]
+        m.update(book=book, book_name=B["name"], cols=B["cols"], schema=SCHEMA, generated_at=now,
+                 total_matches=sum(v["matches"] for v in m["leagues"].values()),
+                 last_run={**totals[book], **files, "skipped_no_b365": totals[book]["skipped_no_odds"]},
+                 field_notes=FIELD_NOTES[book])
+        with open(os.path.join(B["dir"], "manifest.json"), "w", encoding="utf-8") as f:
+            json.dump(m, f, ensure_ascii=False, indent=1)
+        print(f"{B['name']}: {m['total_matches']} maç", totals[book])
     with open(os.path.join(DATA, "fetch_log.json"), "w", encoding="utf-8") as f:
-        json.dump({"generated_at": manifest["generated_at"], "summary": total, "files": log}, f,
-                  ensure_ascii=False, indent=1)
-    print("TOPLAM:", json.dumps(total), "| veritabanı:", manifest["total_matches"], "maç")
-    if total["files"] == 0:
+        json.dump({"generated_at": now, "summary": {**files, "books": totals}, "files": log}, f, ensure_ascii=False, indent=1)
+    if files["files"] == 0:
         print("UYARI: hiç dosya indirilemedi", file=sys.stderr)
         sys.exit(1)
 

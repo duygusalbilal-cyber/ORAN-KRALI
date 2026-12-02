@@ -4,6 +4,19 @@
  */
 'use strict';
 
+/* ============================ BAHİSÇİ ============================ */
+const BOOKS = { b365: { name: 'Bet365', pfx: 'B365', base: 'data/' }, bw: { name: 'bwin', pfx: 'BW', base: 'data/books/bw/' }, bv: { name: 'BetVictor', pfx: 'BV', base: 'data/books/bv/' } };
+const BOOK = (() => { let b = new URLSearchParams(location.search).get('b'); if (!BOOKS[b]) { try { b = localStorage.getItem('oi_book'); } catch {} } return BOOKS[b] ? b : 'b365'; })();
+const BK = BOOKS[BOOK], DBASE = BK.base;
+function setBook(b) { try { localStorage.setItem('oi_book', b); } catch {} const u = new URL(location.href); u.searchParams.set('b', b); location.href = u.toString(); }
+/** Bet365 dışındaki bahisçilerde ekrandaki "Bet365/B365" yazılarını o bahisçinin adıyla değiştirir (data-keep işaretli alanlar hariç) */
+function relabel(root) {
+  if (BOOK === 'b365' || !root) return;
+  const re = /Bet365|B365/g, w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode());) { if (!re.test(n.nodeValue)) continue; re.lastIndex = 0; if (n.parentElement?.closest('[data-keep]')) continue; n.nodeValue = n.nodeValue.replace(re, m => m === 'Bet365' ? BK.name : BK.pfx); }
+}
+if (BOOK !== 'b365') { const mo = new MutationObserver(ms => { for (const m of ms) for (const nd of m.addedNodes) relabel(nd.nodeType === 1 ? nd : nd.parentElement); }); addEventListener('DOMContentLoaded', () => mo.observe(document.body, { childList: true, subtree: true })); mo.observe(document.documentElement, { childList: true, subtree: true }); }
+
 /* ============================ ALANLAR ============================ */
 const ODDS = ['oH','oD','oA','cH','cD','cA','oO','oU','cO','cU','ahH','ahA','cahH','cahA','iH','iD','iA','kY','kN','i05O','i05U','i15O','i15U'];
 const LINES = ['ahL','cahL']; // Asya handikap çizgisi (eksi/sıfır olabilir)
@@ -120,7 +133,7 @@ DB.init(4096);
 /* ============================ IndexedDB (kullanıcı aktarımları) ============================ */
 const IDB = {
   db: null,
-  open() { return new Promise(res => { try { const r = indexedDB.open('odds-intel', 1); r.onupgradeneeded = () => r.result.createObjectStore('imports', { keyPath: 'id' }); r.onsuccess = () => { this.db = r.result; res(true); }; r.onerror = () => res(false); } catch { res(false); } }); },
+  open() { return new Promise(res => { try { const r = indexedDB.open(BOOK === 'b365' ? 'odds-intel' : 'odds-intel-' + BOOK, 1); r.onupgradeneeded = () => r.result.createObjectStore('imports', { keyPath: 'id' }); r.onsuccess = () => { this.db = r.result; res(true); }; r.onerror = () => res(false); } catch { res(false); } }); },
   all() { return new Promise(res => { if (!this.db) return res([]); const q = this.db.transaction('imports').objectStore('imports').getAll(); q.onsuccess = () => res(q.result || []); q.onerror = () => res([]); }); },
   put(o) { return new Promise(res => { if (!this.db) return res(false); const t = this.db.transaction('imports', 'readwrite'); t.objectStore('imports').put(o); t.oncomplete = () => res(true); t.onerror = () => res(false); }); },
   del(id) { return new Promise(res => { if (!this.db) return res(false); const t = this.db.transaction('imports', 'readwrite'); t.objectStore('imports').delete(id); t.oncomplete = () => res(true); }); },
@@ -132,9 +145,9 @@ function setStatus(txt, cls = '') { const el = $('#status'); el.className = 'pil
 function setLoad(p) { $('#loadbar').style.width = (p * 100) + '%'; if (p >= 1) setTimeout(() => $('#loadbar').style.width = '0', 600); }
 
 async function loadAll() {
-  DB.sources[0] = { id: 0, name: 'football-data.co.uk', url: 'https://www.football-data.co.uk/data.php', rel: 2 };
+  DB.sources[0] = { id: 0, name: 'football-data.co.uk · ' + BK.name, url: 'https://www.football-data.co.uk/data.php', rel: 2 };
   try {
-    const r = await fetch('data/manifest.json', { cache: 'no-cache' });
+    const r = await fetch(DBASE + 'manifest.json', { cache: 'no-cache' });
     if (!r.ok) throw new Error('manifest ' + r.status);
     S.manifest = await r.json();
   } catch (e) { S.err = 'nomanifest'; }
@@ -147,7 +160,7 @@ async function loadAll() {
       while (k < codes.length) {
         const code = codes[k++], m = S.manifest.leagues[code];
         try {
-          const r = await fetch(`data/leagues/${code}.json?v=${m.sha || ''}`);
+          const r = await fetch(`${DBASE}leagues/${code}.json?v=${m.sha || ''}`);
           const j = await r.json(), ci = {}; j.cols.forEach((c, i) => ci[c] = i);
           for (const row of j.rows) {
             const rec = {}; for (const c in ci) rec[c] = row[ci[c]];
@@ -341,6 +354,9 @@ function nav() {
 function render() {
   nav(); const v = VIEWS.find(x => x.id === VIEW);
   $('#title').textContent = v.t; $('#subtitle').textContent = v.sub;
+  $('#bookbar').innerHTML = Object.entries(BOOKS).map(([k, b]) => `<button data-book="${k}" class="${k === BOOK ? 'on' : ''}">${b.name}</button>`).join('');
+  $('#bookbar').querySelectorAll('[data-book]').forEach(x => x.onclick = () => { if (x.dataset.book !== BOOK) setBook(x.dataset.book); });
+  document.querySelector('.brand small').textContent = BK.name.toUpperCase() + ' ARŞİVİ';
   const root = $('#view'); root.innerHTML = '';
   if (!S.ready) { root.innerHTML = `<div class="empty">Veritabanı yükleniyor…<div class="progress"><i style="width:${S.total ? 100 * S.loaded / S.total : 5}%"></i></div></div>`; return; }
   ({ today: vToday, tools: vTools, manual: vManual, dash: vDash, search: vSearch, move: vMove, stats: vStats, data: vData, src: vSrc })[VIEW](root);
@@ -417,7 +433,7 @@ if (!T.v2) { T.tol = 0; T.v2 = 1; }
 let FIX = null;
 async function loadFixtures() {
   if (FIX) return FIX;
-  try { const r = await fetch('data/fixtures.json', { cache: 'no-cache' }); FIX = r.ok ? await r.json() : { rows: [] }; } catch { FIX = { rows: [] }; }
+  try { const r = await fetch(DBASE + 'fixtures.json', { cache: 'no-cache' }); FIX = r.ok ? await r.json() : { rows: [] }; } catch { FIX = { rows: [] }; }
   return FIX;
 }
 function todayStr(off = 0) { const d = new Date(Date.now() + off * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
@@ -429,10 +445,10 @@ function vManual(root) {
     <div class="fgrid" style="grid-template-columns:repeat(3,1fr)">
       ${[['h', 'MS 1'], ['d', 'MS X'], ['a', 'MS 2']].map(([k, l]) => `<div class="fld"><label>${l}</label><input data-t="${k}" readonly placeholder="seç" value="${esc(T[k])}" style="font-size:20px;text-align:center;cursor:pointer;caret-color:transparent"></div>`).join('')}
     </div>
-    <div class="fgrid" style="grid-template-columns:repeat(2,1fr);margin-top:10px">
+    <div class="fgrid ${BOOK !== 'b365' ? 'hide' : ''}" style="grid-template-columns:repeat(2,1fr);margin-top:10px">
       ${[['o', '2.5 Üst (ops.)'], ['u', '2.5 Alt (ops.)']].map(([k, l]) => `<div class="fld"><label>${l}</label><input data-t="${k}" readonly placeholder="seç" value="${esc(T[k])}" style="font-size:18px;text-align:center;cursor:pointer;caret-color:transparent"></div>`).join('')}
     </div>
-    <div class="fgrid" style="grid-template-columns:repeat(3,1fr);margin-top:10px">
+    <div class="fgrid ${BOOK !== 'b365' ? 'hide' : ''}" style="grid-template-columns:repeat(3,1fr);margin-top:10px">
       ${[['l', 'AH çizgi (ops.)'], ['x', 'AH ev (ops.)'], ['y', 'AH dep (ops.)']].map(([k, l]) => `<div class="fld"><label>${l}</label><input data-t="${k}" readonly placeholder="seç" value="${T[k] === '' ? '' : esc(fmtV(k, T[k]))}" style="font-size:16px;text-align:center;cursor:pointer;caret-color:transparent"></div>`).join('')}
     </div>
     <div class="fld" style="margin-top:12px"><label>Tolerans (±)</label><div class="chips" id="ttol">${[0, 0.01, 0.02, 0.03, 0.05, 0.1].map(t => `<span class="chip ${+T.tol === t ? 'on' : ''}" data-v="${t}">${t ? '±' + t : 'Birebir aynı'}</span>`).join('')}</div></div>
@@ -833,7 +849,7 @@ function vSearch(root) {
     <div class="muted" style="font-size:12px;margin-bottom:10px">Boş bırakılan alan filtrelenmez. ${Q.mode === 'tol' ? 'Her alan için girilen oran ± tolerans aralığı aranır.' : 'Her alan için alt ve üst sınır girin (biri boş olabilir).'}</div>
     ${Q.mode === 'tol' ? `<div class="row" style="margin-bottom:12px"><div class="fld" style="width:140px"><label>Tolerans (±)</label><input id="tol" inputmode="decimal" value="${Q.tol}"></div>
       <div class="chips" id="tolq">${[0.01, 0.02, 0.05, 0.1, 0.2].map(t => `<span class="chip ${+Q.tol === t ? 'on' : ''}" data-t="${t}">±${t}</span>`).join('')}</div></div>` : ''}
-    <div class="grid g2">${GROUPS.map(g => `<div class="grp"><div class="gh">${g.t}${g.imp ? ' <span class="tag user">yalnız içe aktarılan veride</span>' : ''}</div>
+    <div class="grid g2">${GROUPS.filter(g => g.imp || g.f.some(k => cov[k])).map(g => `<div class="grp"><div class="gh">${g.t}${g.imp ? ' <span class="tag user">yalnız içe aktarılan veride</span>' : ''}</div>
       <div class="fgrid">${g.f.map(k => `<div class="fld"><label>${FIELD[k].replace('*', '').replace(' Açılış', '').replace(' Kapanış', '').replace('AH ', '')}</label>${Q.mode === 'tol'
         ? `<input data-k="${k}" inputmode="decimal" placeholder="—" value="${Q.v[k] ?? ''}">`
         : `<div class="rng"><input data-k="${k}" data-b="0" inputmode="decimal" placeholder="min" value="${Q.r[k]?.[0] ?? ''}"><span>–</span><input data-k="${k}" data-b="1" inputmode="decimal" placeholder="maks" value="${Q.r[k]?.[1] ?? ''}"></div>`}
@@ -1226,6 +1242,7 @@ function renderImport() {
 
 /* ---------- KAYNAK ARAŞTIRMASI ---------- */
 function vSrc(root) {
+  root.setAttribute('data-keep', '1'); setTimeout(() => root.removeAttribute('data-keep'), 0);
   const R = [
     ['football-data.co.uk — ana ligler', 'CSV (doğrudan indirme)', 'Ücretsiz', 'Yok', 'B365 1X2 erken oran, B365 2.5 Ü/A erken oran, B365 kapanış 1X2 ve 2.5 Ü/A (son sezonlar), MS ve İY skorları', '22 lig (Süper Lig dahil), 2000/01 → bugün', 'real', 'KULLANILIYOR'],
     ['football-data.co.uk — ek ligler (new/*.csv)', 'CSV', 'Ücretsiz', 'Yok', 'Dosyada bulunan B365 sütunları (çoğunlukla kapanış); İY skoru yok', '16 lig (Brezilya, Arjantin, ABD, Japonya, İskandinavya…)', 'real', 'KULLANILIYOR (B365 sütunu olmayan satırlar atlanır)'],
