@@ -1,0 +1,52 @@
+name: Bet365 veri güncelle
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/**"
+      - ".github/workflows/update-data.yml"
+  schedule:
+    - cron: "17 4 * * *"   # her gün 07:17 (TR) - son 2 sezonu günceller
+  workflow_dispatch:
+    inputs:
+      full:
+        description: "Tüm sezonları baştan tara (2000/01 →)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: football-data.co.uk verilerini indir ve birleştir
+        run: |
+          if [ "${{ github.event.inputs.full }}" = "true" ] || [ ! -f data/manifest.json ]; then
+            python3 scripts/build_data.py --full
+          else
+            python3 scripts/build_data.py
+          fi
+      - name: Değişiklikleri kaydet
+        run: |
+          git config user.name "odds-data-bot"
+          git config user.email "odds-data-bot@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then
+            echo "Yeni veri yok."
+          else
+            git commit -m "Veri güncellemesi: $(date -u +%Y-%m-%d)"
+            git pull --rebase origin main
+            git push
+          fi
