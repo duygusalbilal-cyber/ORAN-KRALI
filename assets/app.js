@@ -399,7 +399,8 @@ function leagueCovTable(limit) {
 }
 
 /* ---------- BUGÜNÜN MAÇLARI ---------- */
-const T = Object.assign({ h: '', d: '', a: '', o: '', u: '', tol: 0.05, basis: 'o', lg: '', title: '' }, ls.get('T', {}));
+const T = Object.assign({ h: '', d: '', a: '', o: '', u: '', tol: 0, basis: 'o', lg: '', title: '' }, ls.get('T', {}));
+if (!T.v2) { T.tol = 0; T.v2 = 1; }
 let FIX = null;
 async function loadFixtures() {
   if (FIX) return FIX;
@@ -413,12 +414,12 @@ function vToday(root) {
   root.innerHTML = `
   <div class="card"><h3>Maçın oranlarını gir <span class="tag">${T.title ? esc(T.title) : 'elle giriş'}</span></h3>
     <div class="fgrid" style="grid-template-columns:repeat(3,1fr)">
-      ${[['h', 'MS 1'], ['d', 'MS X'], ['a', 'MS 2']].map(([k, l]) => `<div class="fld"><label>${l}</label><input data-t="${k}" inputmode="decimal" placeholder="1.82" value="${esc(T[k])}" style="font-size:18px;text-align:center"></div>`).join('')}
+      ${[['h', 'MS 1'], ['d', 'MS X'], ['a', 'MS 2']].map(([k, l]) => `<div class="fld"><label>${l}</label><input data-t="${k}" readonly placeholder="seç" value="${esc(T[k])}" style="font-size:20px;text-align:center;cursor:pointer;caret-color:transparent"></div>`).join('')}
     </div>
     <div class="fgrid" style="grid-template-columns:repeat(2,1fr);margin-top:10px">
-      ${[['o', '2.5 Üst (ops.)'], ['u', '2.5 Alt (ops.)']].map(([k, l]) => `<div class="fld"><label>${l}</label><input data-t="${k}" inputmode="decimal" placeholder="—" value="${esc(T[k])}" style="text-align:center"></div>`).join('')}
+      ${[['o', '2.5 Üst (ops.)'], ['u', '2.5 Alt (ops.)']].map(([k, l]) => `<div class="fld"><label>${l}</label><input data-t="${k}" readonly placeholder="seç" value="${esc(T[k])}" style="font-size:18px;text-align:center;cursor:pointer;caret-color:transparent"></div>`).join('')}
     </div>
-    <div class="fld" style="margin-top:12px"><label>Tolerans (±)</label><div class="chips" id="ttol">${[0.01, 0.02, 0.03, 0.05, 0.1].map(t => `<span class="chip ${+T.tol === t ? 'on' : ''}" data-v="${t}">±${t}</span>`).join('')}</div></div>
+    <div class="fld" style="margin-top:12px"><label>Tolerans (±)</label><div class="chips" id="ttol">${[0, 0.01, 0.02, 0.03, 0.05, 0.1].map(t => `<span class="chip ${+T.tol === t ? 'on' : ''}" data-v="${t}">${t ? '±' + t : 'Birebir aynı'}</span>`).join('')}</div></div>
     <div class="fld" style="margin-top:12px"><label>Hangi geçmiş oranla karşılaştırılsın?</label>
       <div class="seg" id="tbas"><button data-v="o" class="${T.basis === 'o' ? 'on' : ''}">Açılış* (2002 →, çok maç)</button><button data-v="c" class="${T.basis === 'c' ? 'on' : ''}">Kapanış (2019 →)</button></div></div>
     <div class="fld" style="margin-top:12px"><label>Lig</label><select class="sel" id="tlg"><option value="">Tüm ligler</option>${lgs.map(l => `<option value="${esc(l.code)}" ${T.lg === l.code ? 'selected' : ''}>${esc(l.country)} ${esc(l.name)}</option>`).join('')}</select></div>
@@ -428,18 +429,52 @@ function vToday(root) {
   <div class="card" style="margin-top:14px"><h3>Yaklaşan maçlar · Bet365 oranları <span class="tag" id="fxinfo">yükleniyor…</span></h3>
     <div class="muted" style="font-size:12px;margin-bottom:8px">Maça dokun → oranları yukarı dolar ve geçmiş maçlar listelenir. Her maçın altında, seçili toleransla geçmişte kaç benzer maç olduğu yazar.</div>
     <div id="fxlist"></div></div>`;
-  root.querySelectorAll('input[data-t]').forEach(i => i.oninput = () => { T[i.dataset.t] = i.value.trim(); T.title = ''; ls.set('T', T); });
-  root.querySelector('#ttol').onclick = e => { const c = e.target.closest('.chip'); if (!c) return; T.tol = +c.dataset.v; ls.set('T', T); root.querySelectorAll('#ttol .chip').forEach(x => x.classList.toggle('on', x === c)); drawFixtures(); };
-  root.querySelector('#tbas').onclick = e => { const b = e.target.closest('button'); if (!b) return; T.basis = b.dataset.v; ls.set('T', T); root.querySelectorAll('#tbas button').forEach(x => x.classList.toggle('on', x === b)); drawFixtures(); };
-  root.querySelector('#tlg').onchange = e => { T.lg = e.target.value; ls.set('T', T); };
+  root.querySelectorAll('input[data-t]').forEach(i => i.onclick = () => openPicker(i.dataset.t));
+  root.querySelector('#ttol').onclick = e => { const c = e.target.closest('.chip'); if (!c) return; T.tol = +c.dataset.v; ls.set('T', T); root.querySelectorAll('#ttol .chip').forEach(x => x.classList.toggle('on', x === c)); drawFixtures(); if (todayConds().length) runToday(false); };
+  root.querySelector('#tbas').onclick = e => { const b = e.target.closest('button'); if (!b) return; T.basis = b.dataset.v; ls.set('T', T); root.querySelectorAll('#tbas button').forEach(x => x.classList.toggle('on', x === b)); drawFixtures(); if (todayConds().length) runToday(false); };
+  root.querySelector('#tlg').onchange = e => { T.lg = e.target.value; ls.set('T', T); if (todayConds().length) runToday(false); };
   root.querySelector('#tclr').onclick = () => { Object.assign(T, { h: '', d: '', a: '', o: '', u: '', title: '' }); ls.set('T', T); lastResult = null; render(); };
   root.querySelector('#tgo').onclick = () => runToday(true);
   if (lastResult && lastResult.today) renderToday();
   drawFixtures();
 }
+
+const TF = { h: 'H', d: 'D', a: 'A', o: 'O', u: 'U' }, TL = { h: 'MS 1', d: 'MS X', a: 'MS 2', o: '2.5 Üst', u: '2.5 Alt' };
+/** Oran kutusuna dokununca: veritabanında (diğer seçili oranlarla birlikte) gerçekten bulunan oranları listeler */
+function openPicker(k) {
+  const C = DB.cols, field = T.basis + TF[k], tol = +T.tol || 0, eps = 1e-4, li = T.lg ? DB.lgIdx.get(T.lg) : null;
+  const others = [];
+  for (const [kk, f] of Object.entries(TF)) { if (kk === k) continue; const x = pf(T[kk]); if (x > 1) others.push([C[T.basis + f], x - tol - eps, x + tol + eps]); }
+  const A = C[field], cnt = new Map();
+  outer: for (let i = 0; i < DB.n; i++) {
+    if (C.rel[i] < 1 || (li != null && C.lg[i] !== li)) continue;
+    const v = A[i]; if (!(v > 1)) continue;
+    for (const [a, lo, hi] of others) { const w = a[i]; if (!(w >= lo && w <= hi)) continue outer; }
+    const key = Math.round(v * 100); cnt.set(key, (cnt.get(key) || 0) + 1);
+  }
+  const vals = [...cnt.entries()].sort((a, b) => a[0] - b[0]);
+  const basisTxt = T.basis === 'o' ? 'Açılış*' : 'Kapanış';
+  $('#modalBody').innerHTML = `<h3>${TL[k]} oranı seç <span class="tag">${basisTxt}</span><button class="btn sm" id="pkx" style="margin-left:auto">✕</button></h3>
+    <div class="muted" style="font-size:12px;margin-bottom:8px">${others.length ? 'Seçtiğin diğer oranlarla <b>birlikte</b> geçmişte açılmış ' : 'Geçmişte açılmış '}${vals.length} farklı oran. Parantez: kaç maçta.</div>
+    <div class="row" style="margin-bottom:10px"><input id="pkin" class="sel" inputmode="decimal" placeholder="yaz: 1.40" style="flex:1;font-size:16px"><button class="btn pri" id="pkok">Tamam</button><button class="btn" id="pkclr">Boş bırak</button></div>
+    <div id="pkgrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;max-height:55vh;overflow:auto"></div>`;
+  const grid = $('#pkgrid');
+  const draw = q => {
+    const f = vals.filter(([v]) => !q || (v / 100).toFixed(2).startsWith(q.replace(',', '.')));
+    grid.innerHTML = f.length ? f.map(([v, n]) => `<button class="btn sm mono" data-v="${(v / 100).toFixed(2)}" style="padding:9px 4px;${(v / 100).toFixed(2) === (+T[k]).toFixed(2) ? 'border-color:var(--acc);background:#35d3c022' : ''}">${(v / 100).toFixed(2)} <span class="muted">(${NF(n)})</span></button>`).join('') : '<div class="muted">Bu oranla eşleşen maç yok.</div>';
+    grid.querySelectorAll('[data-v]').forEach(b => b.onclick = () => choose(b.dataset.v));
+  };
+  const choose = v => { T[k] = v; T.title = ''; ls.set('T', T); const inp = document.querySelector(`input[data-t="${k}"]`); if (inp) inp.value = v; $('#modal').classList.remove('on'); if (todayConds().length) runToday(false); else { lastResult = null; $('#tres').innerHTML = ''; } };
+  $('#pkin').oninput = e => draw(e.target.value.trim());
+  $('#pkok').onclick = () => { const x = pf($('#pkin').value); if (x > 1) choose(x.toFixed(2)); };
+  $('#pkclr').onclick = () => choose('');
+  $('#pkx').onclick = () => $('#modal').classList.remove('on');
+  draw(''); $('#modal').classList.add('on');
+  const cur = grid.querySelector(`[data-v="${(+T[k]).toFixed(2)}"]`); if (cur) cur.scrollIntoView({ block: 'center' });
+}
 function todayConds() {
-  const tol = +T.tol || 0, p = T.basis, cs = [];
-  for (const [k, f] of [['h', 'H'], ['d', 'D'], ['a', 'A'], ['o', 'O'], ['u', 'U']]) { const x = pf(T[k]); if (x > 1) cs.push([p + f, x - tol - 1e-6, x + tol + 1e-6]); }
+  const tol = +T.tol || 0, p = T.basis, cs = [], eps = 1e-4;
+  for (const [k, f] of [['h', 'H'], ['d', 'D'], ['a', 'A'], ['o', 'O'], ['u', 'U']]) { const x = pf(T[k]); if (x > 1) cs.push([p + f, x - tol - eps, x + tol + eps]); }
   return cs;
 }
 function runToday(scroll) {
@@ -458,19 +493,27 @@ function runToday(scroll) {
 function renderToday() {
   const el = $('#tres'); if (!el || !lastResult) return;
   renderResult(el);
+  const R = lastResult, C = DB.cols, list = Array.from(R.idx).sort((x, y) => C.dt[y] - C.dt[x]), show = list.slice(0, 40);
+  el.insertAdjacentHTML('afterbegin', `<div class="card" style="margin-top:14px"><h3>Bu oranlarla açılmış ${NF(list.length)} maç ${list.length > show.length ? '<span class="tag">ilk 40 · tamamı aşağıda</span>' : ''}</h3>
+    ${list.length ? show.map(i => { const r = res(i), hr = hres(i); return `<div class="row click" data-i="${i}" style="padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer;gap:8px;flex-wrap:nowrap">
+      <div style="flex:1;min-width:0"><div style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(DB.teams[C.ht[i]])} – ${esc(DB.teams[C.at[i]])}</div>
+      <div class="muted" style="font-size:11px">${dateStr(C.dt[i])} · ${esc(DB.leagues[C.lg[i]].country)} ${esc(DB.leagues[C.lg[i]].name)} · <span class="mono">${F2(C[T.basis + 'H'][i])} / ${F2(C[T.basis + 'D'][i])} / ${F2(C[T.basis + 'A'][i])}</span></div></div>
+      <div style="text-align:right"><div class="mono" style="font-size:17px;font-weight:700">${r ? C.fh[i] + '-' + C.fa[i] : '–'}</div><div class="muted mono" style="font-size:10.5px">İY ${hr ? C.hh[i] + '-' + C.ha[i] : '–'}${r && hr ? ' · ' + RK[hr] + '/' + RK[r] : ''}</div></div></div>`; }).join('')
+    : '<div class="empty">Geçmişte bu oranların birebir aynısıyla açılmış maç yok. Toleransı ±0.01 veya ±0.02 yapmayı dene ya da bir oranı boş bırak.</div>'}</div>`);
+  el.querySelectorAll('.row[data-i]').forEach(d => d.onclick = () => matchModal(+d.dataset.i));
   if (lastResult.title) el.insertAdjacentHTML('afterbegin', `<div class="note info" style="margin-top:14px;font-size:14px"><b>${esc(lastResult.title)}</b> maçının oranlarıyla geçmişte oynanan maçlar · ${T.lg ? esc(lgName(T.lg)) : 'tüm ligler'}</div>`);
 }
 async function drawFixtures() {
   const el = $('#fxlist'), info = $('#fxinfo'); if (!el) return;
   const fx = await loadFixtures(); if (!$('#fxlist')) return;
-  const p = T.basis, tol = +T.tol || 0.05, C = DB.cols;
+  const p = T.basis, tol = +T.tol || 0, C = DB.cols;
   const today = todayStr(), rows = (fx.rows || []).filter(r => r.d >= todayStr(-1) && r.oH && r.oD && r.oA);
   info.textContent = fx.generated_at ? `güncelleme ${fx.generated_at.slice(0, 16).replace('T', ' ')} UTC` : 'veri yok';
   if (!rows.length) { el.innerHTML = `<div class="empty">Şu an oranı yayınlanmış yaklaşan maç yok.<br><span class="muted">football-data.co.uk hafta sonu maçlarının oranlarını Cuma, hafta içi maçlarınkini Salı günü yükler. O zamana kadar oranları Bet365'ten bakıp yukarıya elle girebilirsin.</span></div>`; return; }
   // Hızlı sayım için aday indeksler (ilgili 1X2 oranları ve sonucu olan maçlar)
   const cand = []; for (let i = 0; i < DB.n; i++) if (C.rel[i] >= 1 && C[p + 'H'][i] > 1 && C[p + 'A'][i] > 1 && C[p + 'D'][i] > 1 && C.fh[i] >= 0) cand.push(i);
   const AH = C[p + 'H'], AD = C[p + 'D'], AA = C[p + 'A'];
-  const quick = r => { let n = 0, H = 0, D = 0, A = 0; for (const i of cand) { if (Math.abs(AH[i] - r.oH) > tol + 1e-6 || Math.abs(AD[i] - r.oD) > tol + 1e-6 || Math.abs(AA[i] - r.oA) > tol + 1e-6) continue; n++; const x = res(i); if (x === 'H') H++; else if (x === 'D') D++; else A++; } return { n, H, D, A }; };
+  const quick = r => { let n = 0, H = 0, D = 0, A = 0; for (const i of cand) { if (Math.abs(AH[i] - r.oH) > tol + 1e-4 || Math.abs(AD[i] - r.oD) > tol + 1e-4 || Math.abs(AA[i] - r.oA) > tol + 1e-4) continue; n++; const x = res(i); if (x === 'H') H++; else if (x === 'D') D++; else A++; } return { n, H, D, A }; };
   let html = '', lastD = '';
   for (const [k, r] of rows.entries()) {
     if (r.d !== lastD) { lastD = r.d; html += `<div class="sec-title" style="margin:16px 0 6px">${r.d === today ? 'Bugün' : r.d === todayStr(1) ? 'Yarın' : r.d === todayStr(-1) ? 'Dün' : ''} <span class="muted mono" style="font-size:12px">${r.d}</span></div>`; }
