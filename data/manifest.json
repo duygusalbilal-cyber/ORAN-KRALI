@@ -6048,16 +6048,16 @@
   "cO",
   "cU"
  ],
- "generated_at": "2026-12-02T11:16:25Z",
+ "generated_at": "2026-12-02T11:37:11Z",
  "total_matches": 191289,
  "last_run": {
-  "added": 191289,
-  "dup": 0,
+  "added": 0,
+  "dup": 16324,
   "filled": 0,
   "corrected": 0,
-  "skipped_no_b365": 73977,
-  "files": 605,
-  "errors": 5
+  "skipped_no_b365": 58442,
+  "files": 60,
+  "errors": 0
  },
  "field_notes": {
   "oH/oD/oA": "Bet365 B365H/D/A - erken (pre-closing) oran; Cuma/Salı öğleden sonra toplanır. Gerçek açılış oranı değildir.",
@@ -6065,5 +6065,12 @@
   "oO/oU": "Bet365 B365>2.5 / B365<2.5 - erken 2.5 üst/alt.",
   "cO/cU": "Bet365 B365C>2.5 / B365C<2.5 - kapanış 2.5 üst/alt.",
   "hh/ha": "İlk yarı golleri (HTHG/HTAG)."
+ },
+ "fixtures": {
+  "status": "ok",
+  "url": "https://www.football-data.co.uk/fixtures.csv",
+  "matches": 43,
+  "b365": 43,
+  "at": "2026-12-02T11:37:11Z"
  }
 }
