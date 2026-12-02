@@ -1,1 +1,6 @@
-UNZIP FAIL
+DROPBOX g9vpjjlxjeruc3u/closing_odds.zip -> 200 text/html; charset=utf-8 105569
+<title>Dropbox - Error - Simplify your life</title>
+DROPBOX adj7xivk40vuvl7/closing_odds_sql_db.zip -> 200 text/html; charset=utf-8 106023
+<title>Dropbox - Error - Simplify your life</title>
+DRIVE HATA: DownloadError("Failed to retrieve folder contents for folder ID: 0B3zgn2ueCERNWnJRSnpIQTBDWEU (status code 401). You may need to change the permission to 'Anyone with the link', or have had many accesses. Check FAQ in https://github.com/wkentaro/gdown?tab=readme-ov-file#faq.")
+BİTTİ

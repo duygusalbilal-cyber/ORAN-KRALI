@@ -1,19 +1,25 @@
-+ R=probe/report.txt
++ R=/home/runner/work/ORAN-KRALI/ORAN-KRALI/probe/report.txt
 + :
 + mkdir -p /tmp/btb
 + cd /tmp/btb
-+ curl -sSL -o db.zip 'https://www.dropbox.com/s/adj7xivk40vuvl7/closing_odds_sql_db.zip?dl=1'
-+ ls -la db.zip
--rw-r--r-- 1 runner runner 106173 Dec  2 12:06 db.zip
-+ file db.zip
-db.zip: HTML document, ASCII text, with very long lines (60379)
-+ unzip -o -q db.zip -d db
-[db.zip]
-  End-of-central-directory signature not found.  Either this file is not
-  a zipfile, or it constitutes one disk of a multi-part archive.  In the
-  latter case the central directory and zipfile comment will be found on
-  the last disk(s) of this archive.
-unzip:  cannot find zipfile directory in one of db.zip or
-        db.zip.zip, and cannot find db.zip.ZIP, period.
-+ echo 'UNZIP FAIL'
-+ exit 0
++ for u in g9vpjjlxjeruc3u/closing_odds.zip adj7xivk40vuvl7/closing_odds_sql_db.zip
+++ curl -sSL -o f.bin -w '%{http_code} %{content_type} %{size_download}' 'https://www.dropbox.com/s/g9vpjjlxjeruc3u/closing_odds.zip?dl=1'
++ code='200 text/html; charset=utf-8 105569'
++ echo 'DROPBOX g9vpjjlxjeruc3u/closing_odds.zip -> 200 text/html; charset=utf-8 105569'
++ head -1
++ grep -oiE '<title>[^<]*</title>' f.bin
++ grep -oiE '(deleted|not found|doesn.t exist|no longer|removed|private)[^<"]{0,80}' f.bin
++ sort -u
++ head -5
++ for u in g9vpjjlxjeruc3u/closing_odds.zip adj7xivk40vuvl7/closing_odds_sql_db.zip
+++ curl -sSL -o f.bin -w '%{http_code} %{content_type} %{size_download}' 'https://www.dropbox.com/s/adj7xivk40vuvl7/closing_odds_sql_db.zip?dl=1'
++ code='200 text/html; charset=utf-8 106023'
++ echo 'DROPBOX adj7xivk40vuvl7/closing_odds_sql_db.zip -> 200 text/html; charset=utf-8 106023'
++ grep -oiE '<title>[^<]*</title>' f.bin
++ head -1
++ grep -oiE '(deleted|not found|doesn.t exist|no longer|removed|private)[^<"]{0,80}' f.bin
++ sort -u
++ head -5
++ pip install -q gdown
++ python3 -
++ echo BİTTİ
