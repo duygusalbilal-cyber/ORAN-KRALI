@@ -5,13 +5,17 @@
 'use strict';
 
 /* ============================ ALANLAR ============================ */
-const ODDS = ['oH','oD','oA','cH','cD','cA','oO','oU','cO','cU','iH','iD','iA','kY','kN','i05O','i05U','i15O','i15U'];
+const ODDS = ['oH','oD','oA','cH','cD','cA','oO','oU','cO','cU','ahH','ahA','cahH','cahA','iH','iD','iA','kY','kN','i05O','i05U','i15O','i15U'];
+const LINES = ['ahL','cahL']; // Asya handikap çizgisi (eksi/sıfır olabilir)
+const isLine = k => LINES.includes(k);
+const okVal = (k, x) => isLine(k) ? isFinite(x) : x > 1;
 const GOALS = ['fh','fa','hh','ha'];
 const FIELD = {
   oH:'MS 1 Açılış*', oD:'MS X Açılış*', oA:'MS 2 Açılış*',
   cH:'MS 1 Kapanış', cD:'MS X Kapanış', cA:'MS 2 Kapanış',
   oO:'2.5 Üst Açılış*', oU:'2.5 Alt Açılış*', cO:'2.5 Üst Kapanış', cU:'2.5 Alt Kapanış',
   iH:'İY 1', iD:'İY X', iA:'İY 2', kY:'KG Var', kN:'KG Yok',
+  ahL:'AH Çizgi Açılış*', ahH:'AH Ev Açılış*', ahA:'AH Dep Açılış*', cahL:'AH Çizgi Kapanış', cahH:'AH Ev Kapanış', cahA:'AH Dep Kapanış',
   i05O:'İY 0.5 Üst', i05U:'İY 0.5 Alt', i15O:'İY 1.5 Üst', i15U:'İY 1.5 Alt',
 };
 const GROUPS = [
@@ -19,6 +23,8 @@ const GROUPS = [
   {t:'MS 1X2 · Kapanış', f:['cH','cD','cA']},
   {t:'2.5 Üst/Alt · Açılış*', f:['oO','oU']},
   {t:'2.5 Üst/Alt · Kapanış', f:['cO','cU']},
+  {t:'Asya Handikap · Açılış*', f:['ahL','ahH','ahA']},
+  {t:'Asya Handikap · Kapanış', f:['cahL','cahH','cahA']},
   {t:'İY 1X2', f:['iH','iD','iA'], imp:1},
   {t:'Karşılıklı Gol', f:['kY','kN'], imp:1},
   {t:'İY Gol Üst/Alt', f:['i05O','i05U','i15O','i15U'], imp:1},
@@ -67,7 +73,7 @@ const DB = {
     this.cap = cap;
     this.cols = { lg: new Uint16Array(cap), se: new Uint16Array(cap), dt: new Int32Array(cap), ht: new Int32Array(cap), at: new Int32Array(cap),
                   src: new Uint8Array(cap), rel: new Uint8Array(cap) };
-    for (const k of ODDS) this.cols[k] = new Float32Array(cap).fill(NaN);
+    for (const k of [...ODDS, ...LINES]) this.cols[k] = new Float32Array(cap).fill(NaN);
     for (const k of GOALS) this.cols[k] = new Int8Array(cap).fill(-1);
   },
   grow(min) {
@@ -94,6 +100,7 @@ const DB = {
       // yalnızca boş alanları doldur; doğrulanmış kayıtların oranları daha düşük güvenilirlikli kaynakla değiştirilmez
       for (const k of ODDS) { const v = rec[k]; if (v != null && v > 1 && isNaN(C[k][i])) { if (rel >= C.rel[i] || k[0] === 'i' || k[0] === 'k') { C[k][i] = v; stats && stats.filled++; } } }
       for (const k of GOALS) { const v = rec[k]; if (v != null && v >= 0 && C[k][i] < 0) { C[k][i] = v; stats && stats.filled++; } }
+      for (const k of LINES) { const v = rec[k]; if (v != null && isFinite(v) && isNaN(C[k][i]) && rel >= C.rel[i]) { C[k][i] = v; stats && stats.filled++; } }
       return 'dup';
     }
     if (this.n >= this.cap) this.grow(this.n + 1);
@@ -102,6 +109,7 @@ const DB = {
     C.ht[i] = this.team(rec.h); C.at[i] = this.team(rec.a); C.src[i] = src; C.rel[i] = rel;
     for (const k of ODDS) { const v = rec[k]; C[k][i] = v != null && v > 1 ? v : NaN; }
     for (const k of GOALS) { const v = rec[k]; C[k][i] = v != null && v >= 0 && v < 100 ? v : -1; }
+    for (const k of LINES) { const v = rec[k]; C[k][i] = v != null && v !== '' && isFinite(v) ? +v : NaN; }
     this.keys.set(key, i); this.leagues[lg].n++;
     stats && stats.add++;
     return 'add';
@@ -225,7 +233,7 @@ function stats(idx) {
   const C = DB.cols, st = { n: idx.length, ft: 0, H: 0, D: 0, A: 0, goals: 0, o25: 0, btts: 0, ht: 0, hH: 0, hD: 0, hA: 0, h05: 0, h15: 0,
     htft: {}, score: {}, ghist: new Array(8).fill(0), imp: { o: { H: 0, D: 0, A: 0, n: 0, m: 0 }, c: { H: 0, D: 0, A: 0, n: 0, m: 0 } },
     roi: { o: { H: [0, 0], D: [0, 0], A: [0, 0], O: [0, 0], U: [0, 0] }, c: { H: [0, 0], D: [0, 0], A: [0, 0], O: [0, 0], U: [0, 0] } },
-    lg: {}, rel: [0, 0, 0] };
+    lg: {}, rel: [0, 0, 0], ah: { n: 0, W: 0, HW: 0, P: 0, HL: 0, L: 0, src: { o: 0, c: 0 } } };
   for (const i of idx) {
     st.rel[C.rel[i]]++;
     st.lg[C.lg[i]] = (st.lg[C.lg[i]] || 0) + 1;
@@ -241,6 +249,8 @@ function stats(idx) {
         if (oo > 1) { const R = st.roi[p].O; R[0]++; R[1] += g > 2.5 ? oo - 1 : -1; }
         if (ou > 1) { const R = st.roi[p].U; R[0]++; R[1] += g < 2.5 ? ou - 1 : -1; }
       }
+      { const lo = C.ahL[i], lc = C.cahL[i], L = isFinite(lo) ? lo : lc;
+        if (isFinite(L)) { const a = st.ah; a.n++; a.src[isFinite(lo) ? 'o' : 'c']++; const m = C.fh[i] - C.fa[i] + L; if (m > 0.3) a.W++; else if (m > 0.1) a.HW++; else if (m > -0.1) a.P++; else if (m > -0.3) a.HL++; else a.L++; } }
       const hr = hres(i);
       if (hr) { st.ht++; st['h' + hr]++; const hg = C.hh[i] + C.ha[i]; if (hg > 0.5) st.h05++; if (hg > 1.5) st.h15++; const k = RK[hr] + '/' + RK[r]; st.htft[k] = (st.htft[k] || 0) + 1; }
     }
@@ -391,16 +401,16 @@ const kpi = (l, v, d) => `<div class="card kpi"><div class="lbl">${l}</div><div 
 function leagueCovTable(limit) {
   const m = S.manifest?.leagues || {};
   const rows = DB.leagues.filter(l => l.n).sort((a, b) => b.n - a.n).slice(0, limit || 999);
-  return `<table><thead><tr><th>Lig</th><th class="n">Maç</th><th>Sezonlar</th><th class="n">Açılış*</th><th class="n">Kapanış</th><th class="n">İY</th><th class="n">2.5 Ü/A</th><th>Kaynak</th></tr></thead><tbody>${rows.map(l => {
+  return `<table><thead><tr><th>Lig</th><th class="n">Maç</th><th>Sezonlar</th><th class="n">Açılış*</th><th class="n">Kapanış</th><th class="n">İY</th><th class="n">2.5 Ü/A</th><th class="n">Asya H.</th><th>Kaynak</th></tr></thead><tbody>${rows.map(l => {
     const mm = m[l.code], cv = mm?.coverage, ss = mm ? Object.keys(mm.seasons) : [];
     const closeFrom = mm ? Object.entries(mm.seasons).find(([, v]) => v.close1x2 > 50)?.[0] : null;
     return `<tr><td>${esc(l.country)} <b>${esc(l.name)}</b> <span class="muted mono">${esc(l.code)}</span></td><td class="n">${NF(l.n)}</td><td class="mono">${ss.length ? esc(ss[0]) + ' → ' + esc(ss[ss.length - 1]) : '–'}</td>
-      <td class="n">${cv ? cv.pre1x2 + '%' : '–'}</td><td class="n" title="Kapanış oranı %50+ olan ilk sezon">${cv ? cv.close1x2 + '%' : '–'}${closeFrom ? ` <span class="muted">(${esc(closeFrom)}→)</span>` : ''}</td><td class="n">${cv ? cv.ht + '%' : '–'}</td><td class="n">${cv ? cv.ou + '%' : '–'}</td>
+      <td class="n">${cv ? cv.pre1x2 + '%' : '–'}</td><td class="n" title="Kapanış oranı %50+ olan ilk sezon">${cv ? cv.close1x2 + '%' : '–'}${closeFrom ? ` <span class="muted">(${esc(closeFrom)}→)</span>` : ''}</td><td class="n">${cv ? cv.ht + '%' : '–'}</td><td class="n">${cv ? cv.ou + '%' : '–'}</td><td class="n">${cv && cv.ah != null ? cv.ah + '%' : '–'}</td>
       <td>${mm ? '<span class="tag real">football-data</span>' : '<span class="tag user">içe aktarım</span>'}</td></tr>`; }).join('')}</tbody></table>`;
 }
 
 /* ---------- BUGÜNÜN MAÇLARI ---------- */
-const T = Object.assign({ h: '', d: '', a: '', o: '', u: '', tol: 0, basis: 'o', lg: '', title: '' }, ls.get('T', {}));
+const T = Object.assign({ h: '', d: '', a: '', o: '', u: '', l: '', x: '', y: '', tol: 0, basis: 'o', lg: '', title: '' }, ls.get('T', {}));
 if (!T.v2) { T.tol = 0; T.v2 = 1; }
 let FIX = null;
 async function loadFixtures() {
@@ -420,6 +430,9 @@ function vManual(root) {
     <div class="fgrid" style="grid-template-columns:repeat(2,1fr);margin-top:10px">
       ${[['o', '2.5 Üst (ops.)'], ['u', '2.5 Alt (ops.)']].map(([k, l]) => `<div class="fld"><label>${l}</label><input data-t="${k}" readonly placeholder="seç" value="${esc(T[k])}" style="font-size:18px;text-align:center;cursor:pointer;caret-color:transparent"></div>`).join('')}
     </div>
+    <div class="fgrid" style="grid-template-columns:repeat(3,1fr);margin-top:10px">
+      ${[['l', 'AH çizgi (ops.)'], ['x', 'AH ev (ops.)'], ['y', 'AH dep (ops.)']].map(([k, l]) => `<div class="fld"><label>${l}</label><input data-t="${k}" readonly placeholder="seç" value="${T[k] === '' ? '' : esc(fmtV(k, T[k]))}" style="font-size:16px;text-align:center;cursor:pointer;caret-color:transparent"></div>`).join('')}
+    </div>
     <div class="fld" style="margin-top:12px"><label>Tolerans (±)</label><div class="chips" id="ttol">${[0, 0.01, 0.02, 0.03, 0.05, 0.1].map(t => `<span class="chip ${+T.tol === t ? 'on' : ''}" data-v="${t}">${t ? '±' + t : 'Birebir aynı'}</span>`).join('')}</div></div>
     <div class="fld" style="margin-top:12px"><label>Hangi geçmiş oranla karşılaştırılsın?</label>
       <div class="seg" id="tbas"><button data-v="o" class="${T.basis === 'o' ? 'on' : ''}">Açılış* (2002 →, çok maç)</button><button data-v="c" class="${T.basis === 'c' ? 'on' : ''}">Kapanış (2019 →)</button></div></div>
@@ -432,23 +445,26 @@ function vManual(root) {
   root.querySelector('#ttol').onclick = e => { const c = e.target.closest('.chip'); if (!c) return; T.tol = +c.dataset.v; ls.set('T', T); root.querySelectorAll('#ttol .chip').forEach(x => x.classList.toggle('on', x === c)); if (todayConds().length) runToday(false); };
   root.querySelector('#tbas').onclick = e => { const b = e.target.closest('button'); if (!b) return; T.basis = b.dataset.v; ls.set('T', T); root.querySelectorAll('#tbas button').forEach(x => x.classList.toggle('on', x === b)); if (todayConds().length) runToday(false); };
   root.querySelector('#tlg').onchange = e => { T.lg = e.target.value; ls.set('T', T); if (todayConds().length) runToday(false); };
-  root.querySelector('#tclr').onclick = () => { Object.assign(T, { h: '', d: '', a: '', o: '', u: '', title: '' }); ls.set('T', T); lastResult = null; render(); };
+  root.querySelector('#tclr').onclick = () => { Object.assign(T, { h: '', d: '', a: '', o: '', u: '', l: '', x: '', y: '', title: '' }); ls.set('T', T); lastResult = null; render(); };
   root.querySelector('#tgo').onclick = () => runToday(true);
   if (lastResult && lastResult.today && !lastResult.fx) renderToday();
 }
 
-const TF = { h: 'H', d: 'D', a: 'A', o: 'O', u: 'U' }, TL = { h: 'MS 1', d: 'MS X', a: 'MS 2', o: '2.5 Üst', u: '2.5 Alt' };
+const TF = { h: 'H', d: 'D', a: 'A', o: 'O', u: 'U' }, TL = { h: 'MS 1', d: 'MS X', a: 'MS 2', o: '2.5 Üst', u: '2.5 Alt', l: 'Asya handikap çizgisi (ev)', x: 'AH ev oranı', y: 'AH dep oranı' };
+const TK = ['h', 'd', 'a', 'o', 'u', 'l', 'x', 'y'];
+const tfield = k => { const ah = { l: 0, x: 1, y: 2 }; return k in ah ? (T.basis === 'o' ? ['ahL', 'ahH', 'ahA'] : ['cahL', 'cahH', 'cahA'])[ah[k]] : T.basis + TF[k]; };
+const fmtV = (k, v) => k === 'l' ? (v > 0 ? '+' : '') + (+v).toFixed(2) : (+v).toFixed(2);
 /** Oran kutusuna dokununca: veritabanında (diğer seçili oranlarla birlikte) gerçekten bulunan oranları listeler */
 function openPicker(k) {
-  const C = DB.cols, field = T.basis + TF[k], tol = +T.tol || 0, eps = 1e-4, li = T.lg ? DB.lgIdx.get(T.lg) : null;
+  const C = DB.cols, field = tfield(k), tol = +T.tol || 0, eps = 1e-4, li = T.lg ? DB.lgIdx.get(T.lg) : null;
   const others = [];
-  for (const [kk, f] of Object.entries(TF)) { if (kk === k) continue; const x = pf(T[kk]); if (x > 1) others.push([C[T.basis + f], x - tol - eps, x + tol + eps]); }
+  for (const kk of TK) { if (kk === k) continue; const x = pf(T[kk]), f = tfield(kk); if (okVal(f, x)) others.push([C[f], x - tol - eps, x + tol + eps]); }
   const A = C[field], cnt = new Map();
   outer: for (let i = 0; i < DB.n; i++) {
     if (C.rel[i] < 1 || (li != null && C.lg[i] !== li)) continue;
-    const v = A[i]; if (!(v > 1)) continue;
+    const v = A[i]; if (!okVal(field, v)) continue;
     for (const [a, lo, hi] of others) { const w = a[i]; if (!(w >= lo && w <= hi)) continue outer; }
-    const key = Math.round(v * 100); cnt.set(key, (cnt.get(key) || 0) + 1);
+    const key = Math.round(v * 100) || 0; cnt.set(key, (cnt.get(key) || 0) + 1);
   }
   const vals = [...cnt.entries()].sort((a, b) => a[0] - b[0]);
   const basisTxt = T.basis === 'o' ? 'Açılış*' : 'Kapanış';
@@ -458,21 +474,21 @@ function openPicker(k) {
     <div id="pkgrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;max-height:55vh;overflow:auto"></div>`;
   const grid = $('#pkgrid');
   const draw = q => {
-    const f = vals.filter(([v]) => !q || (v / 100).toFixed(2).startsWith(q.replace(',', '.')));
-    grid.innerHTML = f.length ? f.map(([v, n]) => `<button class="btn sm mono" data-v="${(v / 100).toFixed(2)}" style="padding:9px 4px;${(v / 100).toFixed(2) === (+T[k]).toFixed(2) ? 'border-color:var(--acc);background:#35d3c022' : ''}">${(v / 100).toFixed(2)} <span class="muted">(${NF(n)})</span></button>`).join('') : '<div class="muted">Bu oranla eşleşen maç yok.</div>';
+    const f = vals.filter(([v]) => !q || fmtV(k, v / 100).replace('+', '').startsWith(q.replace(',', '.').replace('+', '')));
+    grid.innerHTML = f.length ? f.map(([v, n]) => `<button class="btn sm mono" data-v="${(v / 100).toFixed(2)}" style="padding:9px 4px;${T[k] !== '' && (v / 100).toFixed(2) === (+T[k]).toFixed(2) ? 'border-color:var(--acc);background:#35d3c022' : ''}">${fmtV(k, v / 100)} <span class="muted">(${NF(n)})</span></button>`).join('') : '<div class="muted">Bu oranla eşleşen maç yok.</div>';
     grid.querySelectorAll('[data-v]').forEach(b => b.onclick = () => choose(b.dataset.v));
   };
-  const choose = v => { T[k] = v; T.title = ''; ls.set('T', T); const inp = document.querySelector(`input[data-t="${k}"]`); if (inp) inp.value = v; $('#modal').classList.remove('on'); if (todayConds().length) runToday(false); else { lastResult = null; $('#tres').innerHTML = ''; } };
+  const choose = v => { T[k] = v; T.title = ''; ls.set('T', T); const inp = document.querySelector(`input[data-t="${k}"]`); if (inp) inp.value = v === '' ? '' : fmtV(k, v); $('#modal').classList.remove('on'); if (todayConds().length) runToday(false); else { lastResult = null; $('#tres').innerHTML = ''; } };
   $('#pkin').oninput = e => draw(e.target.value.trim());
-  $('#pkok').onclick = () => { const x = pf($('#pkin').value); if (x > 1) choose(x.toFixed(2)); };
+  $('#pkok').onclick = () => { const x = pf($('#pkin').value); if (okVal(field, x)) choose(x.toFixed(2)); };
   $('#pkclr').onclick = () => choose('');
   $('#pkx').onclick = () => $('#modal').classList.remove('on');
   draw(''); $('#modal').classList.add('on');
-  const cur = grid.querySelector(`[data-v="${(+T[k]).toFixed(2)}"]`); if (cur) cur.scrollIntoView({ block: 'center' });
+  const cur = T[k] === '' ? null : grid.querySelector(`[data-v="${(+T[k]).toFixed(2)}"]`); if (cur) cur.scrollIntoView({ block: 'center' });
 }
 function todayConds() {
-  const tol = +T.tol || 0, p = T.basis, cs = [], eps = 1e-4;
-  for (const [k, f] of [['h', 'H'], ['d', 'D'], ['a', 'A'], ['o', 'O'], ['u', 'U']]) { const x = pf(T[k]); if (x > 1) cs.push([p + f, x - tol - eps, x + tol + eps]); }
+  const tol = +T.tol || 0, cs = [], eps = 1e-4;
+  for (const k of TK) { const x = pf(T[k]), f = tfield(k); if (okVal(f, x)) cs.push([f, x - tol - eps, x + tol + eps]); }
   return cs;
 }
 function runToday(scroll) {
@@ -559,7 +575,7 @@ async function vToday(root) {
       html += `<div class="grp" data-k="${k}" style="margin-bottom:8px;cursor:pointer">
         <div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><div style="min-width:0"><span class="mono muted" style="font-size:12px">${esc(r.trt)}</span> <b>${esc(r.h)} – ${esc(r.a)}</b></div><span style="color:var(--acc);font-size:18px">›</span></div>
         <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0">${[['1', r.oH, 'H'], ['X', r.oD, 'D'], ['2', r.oA, 'A']].map(([l, v, c]) => `<div style="text-align:center;padding:7px;border-radius:9px;background:var(--bg);border:1px solid var(--line2)"><div class="muted" style="font-size:10px">MS ${l}</div><div class="mono" style="font-size:16px;font-weight:700;color:${HEX[c]}">${F2(v)}</div></div>`).join('')}</div>
-        ${r.oO ? `<div class="muted mono" style="font-size:11px;margin-bottom:6px">2.5 Üst ${F2(r.oO)} · 2.5 Alt ${F2(r.oU)}</div>` : ''}
+        ${r.oO || r.ahL != null ? `<div class="muted mono" style="font-size:11px;margin-bottom:6px">${r.oO ? `2.5 Üst ${F2(r.oO)} · 2.5 Alt ${F2(r.oU)}` : ''}${r.ahL != null ? ` · AH ${fmtV('l', r.ahL)} @ ${F2(r.ahH)}/${F2(r.ahA)}` : ''}</div>` : ''}
         <div class="qs" data-q="${k}" style="font-size:12px;line-height:1.7"><span class="muted">hesaplanıyor…</span></div></div>`;
     }
     el.innerHTML = html;
@@ -579,19 +595,21 @@ function fxDetail(root, r, rows) {
     <div style="font-size:20px;font-weight:700;margin:4px 0 10px">${esc(r.h)} – ${esc(r.a)}</div>
     <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:6px">${[['1', r.oH, 'H'], ['X', r.oD, 'D'], ['2', r.oA, 'A']].map(([l, v, c]) => `<div style="text-align:center;padding:9px;border-radius:10px;background:var(--bg);border:1px solid var(--line2)"><div class="muted" style="font-size:10px">MS ${l} açılış*</div><div class="mono" style="font-size:20px;font-weight:700;color:${HEX[c]}">${F2(v)}</div></div>`).join('')}</div>
     ${r.oO ? `<label class="chk" style="margin-top:10px"><input type="checkbox" id="fxou"> 2.5 Üst ${F2(r.oO)} / Alt ${F2(r.oU)} oranını da eşleştir</label>` : ''}
+    ${r.ahL != null ? `<label class="chk" style="margin-top:10px"><input type="checkbox" id="fxah"> Asya handikap ${fmtV('l', r.ahL)} @ ${F2(r.ahH)} / ${F2(r.ahA)} da eşleştir</label>` : ''}
     <div class="fld" style="margin-top:12px"><label>Eşleşme</label><div class="chips" id="fxtol">${[0, 0.01, 0.02, 0.05].map(t => `<span class="chip ${+T.tol === t ? 'on' : ''}" data-v="${t}">${t ? '±' + t : 'Birebir aynı'}</span>`).join('')}</div></div>
     <label class="chk" style="margin-top:10px"><input type="checkbox" id="fxsame2" ${FXS.same ? 'checked' : ''}> Sadece ${esc(lgName(r.lg))} maçları</label>
   </div>
   <div id="tres"></div>`;
   const run = () => {
-    const ou = root.querySelector('#fxou')?.checked;
-    Object.assign(T, { h: String(r.oH), d: String(r.oD), a: String(r.oA), o: ou && r.oO ? String(r.oO) : '', u: ou && r.oU ? String(r.oU) : '', basis: 'o', lg: FXS.same ? r.lg : '', title: `${r.h} – ${r.a}` });
+    const ou = root.querySelector('#fxou')?.checked, ah = root.querySelector('#fxah')?.checked && r.ahL != null;
+    Object.assign(T, { h: String(r.oH), d: String(r.oD), a: String(r.oA), o: ou && r.oO ? String(r.oO) : '', u: ou && r.oU ? String(r.oU) : '', l: ah ? String(r.ahL) : '', x: ah && r.ahH ? String(r.ahH) : '', y: ah && r.ahA ? String(r.ahA) : '', basis: 'o', lg: FXS.same ? r.lg : '', title: `${r.h} – ${r.a}` });
     ls.set('T', T); runToday(false);
   };
   root.querySelector('#fxback').onclick = () => { FXSEL = null; render(); };
   root.querySelector('#fxtol').onclick = e => { const c = e.target.closest('.chip'); if (!c) return; T.tol = +c.dataset.v; root.querySelectorAll('#fxtol .chip').forEach(x => x.classList.toggle('on', x === c)); run(); };
   root.querySelector('#fxsame2').onchange = e => { FXS.same = e.target.checked; ls.set('FXS', FXS); run(); };
   root.querySelector('#fxou')?.addEventListener('change', run);
+  root.querySelector('#fxah')?.addEventListener('change', run);
   run();
 }
 
@@ -602,7 +620,7 @@ function vSearch(root) {
   if (!DB.n) emptyDB(root);
   root.appendChild(filterBar(() => {}));
   const cov = {}; const C = DB.cols;
-  for (const k of ODDS) { let c = 0; for (let i = 0; i < DB.n; i++) if (!isNaN(C[k][i])) c++; cov[k] = c; }
+  for (const k of [...ODDS, ...LINES]) { let c = 0; for (let i = 0; i < DB.n; i++) if (!isNaN(C[k][i])) c++; cov[k] = c; }
   const card = document.createElement('div'); card.className = 'card';
   card.innerHTML = `<h3>Oran kriterleri
       <span class="seg tag" style="padding:0"><button data-m="tol" class="${Q.mode === 'tol' ? 'on' : ''}">Değer ± Tolerans</button><button data-m="rng" class="${Q.mode === 'rng' ? 'on' : ''}">Min – Maks Aralık</button></span></h3>
@@ -610,7 +628,7 @@ function vSearch(root) {
     ${Q.mode === 'tol' ? `<div class="row" style="margin-bottom:12px"><div class="fld" style="width:140px"><label>Tolerans (±)</label><input id="tol" inputmode="decimal" value="${Q.tol}"></div>
       <div class="chips" id="tolq">${[0.01, 0.02, 0.05, 0.1, 0.2].map(t => `<span class="chip ${+Q.tol === t ? 'on' : ''}" data-t="${t}">±${t}</span>`).join('')}</div></div>` : ''}
     <div class="grid g2">${GROUPS.map(g => `<div class="grp"><div class="gh">${g.t}${g.imp ? ' <span class="tag user">yalnız içe aktarılan veride</span>' : ''}</div>
-      <div class="fgrid">${g.f.map(k => `<div class="fld"><label>${FIELD[k].replace('*', '').replace(' Açılış', '').replace(' Kapanış', '')}</label>${Q.mode === 'tol'
+      <div class="fgrid">${g.f.map(k => `<div class="fld"><label>${FIELD[k].replace('*', '').replace(' Açılış', '').replace(' Kapanış', '').replace('AH ', '')}</label>${Q.mode === 'tol'
         ? `<input data-k="${k}" inputmode="decimal" placeholder="—" value="${Q.v[k] ?? ''}">`
         : `<div class="rng"><input data-k="${k}" data-b="0" inputmode="decimal" placeholder="min" value="${Q.r[k]?.[0] ?? ''}"><span>–</span><input data-k="${k}" data-b="1" inputmode="decimal" placeholder="maks" value="${Q.r[k]?.[1] ?? ''}"></div>`}
         <div class="cnt">${NF(cov[k])} maçta var</div></div>`).join('')}</div></div>`).join('')}</div>
@@ -634,7 +652,7 @@ function vSearch(root) {
 }
 function conds() {
   const cs = [], tol = Math.abs(pf(Q.tol)) || 0;
-  if (Q.mode === 'tol') { for (const k in Q.v) { const v = pf(Q.v[k]); if (v > 1) cs.push([k, v - tol - 1e-6, v + tol + 1e-6]); } }
+  if (Q.mode === 'tol') { for (const k in Q.v) { const v = pf(Q.v[k]); if (okVal(k, v)) cs.push([k, v - tol - 1e-4, v + tol + 1e-4]); } }
   else for (const k in Q.r) { const a = pf(Q.r[k][0]), b = pf(Q.r[k][1]); if (isFinite(a) || isFinite(b)) cs.push([k, isFinite(a) ? a - 1e-6 : -Infinity, isFinite(b) ? b + 1e-6 : Infinity]); }
   return cs;
 }
@@ -683,6 +701,9 @@ function renderResult(out) {
       ${['1', 'X', '2'].map(h => `<div class="h">İY ${h}</div>${['1', 'X', '2'].map(f => { const v = st.htft[h + '/' + f] || 0; return `<div style="background:rgba(53,211,192,${(0.06 + 0.55 * v / mx).toFixed(2)})" title="${h}/${f}: ${v}"><b>${h}/${f}</b><br>%${P(v, st.ht)}<br><span class="muted">${v}</span></div>`; }).join('')}`).join('')}</div>
       <div style="margin-top:10px">${hbar('İY 1', st.hH, st.ht, HEX.H)}${hbar('İY X', st.hD, st.ht, HEX.D)}${hbar('İY 2', st.hA, st.ht, HEX.A)}</div></div>
   </div>
+  ${st.ah.n ? `<div class="card" style="margin-top:14px"><h3>Asya handikap · ev sahibi tarafı <span class="tag">${NF(st.ah.n)} maç · Bet365 çizgisi${st.ah.src.c ? ' (açılış* yoksa kapanış)' : ''}</span></h3>
+    ${hbar('Kazandı', st.ah.W, st.ah.n, HEX.g)}${hbar('Yarım kaz.', st.ah.HW, st.ah.n, '#7be3ad')}${hbar('İade', st.ah.P, st.ah.n, '#667286')}${hbar('Yarım kay.', st.ah.HL, st.ah.n, '#f19090')}${hbar('Kaybetti', st.ah.L, st.ah.n, HEX.r)}
+    <div class="muted" style="font-size:11.5px">Ev sahibi, maçın Bet365 handikap çizgisiyle oynandığında nasıl sonuçlanırdı (ör. -0.5 çizgide 1-0 = kazandı). Deplasman tarafı bunun tersidir.</div></div>` : ''}
   <div class="card" style="margin-top:14px"><h3>Gerçekleşen vs. oranların ima ettiği olasılık · tarihsel sabit bahis getirisi</h3>
     <div class="tw"><table><thead><tr><th>Sonuç</th><th class="n">Adet</th><th class="n">Gerçekleşen</th><th class="n">%95 güven aralığı</th><th class="n">İma (açılış*)</th><th class="n">İma (kapanış)</th><th class="n">Getiri açılış*</th><th class="n">Getiri kapanış</th></tr></thead>
     <tbody>${row('H', 'Ev')}${row('D', 'Beraberlik')}${row('A', 'Deplasman')}
@@ -727,9 +748,9 @@ function renderMatchTable(el, idx) {
   el.querySelectorAll('tr[data-i]').forEach(tr => tr.onclick = () => matchModal(+tr.dataset.i));
 }
 function exportCSV(idx) {
-  const C = DB.cols, head = ['tarih', 'sezon', 'ulke', 'lig', 'ev', 'deplasman', 'ms_ev', 'ms_dep', 'iy_ev', 'iy_dep', ...ODDS.map(k => 'b365_' + k), 'kaynak', 'guvenilirlik'];
+  const C = DB.cols, head = ['tarih', 'sezon', 'ulke', 'lig', 'ev', 'deplasman', 'ms_ev', 'ms_dep', 'iy_ev', 'iy_dep', ...ODDS.map(k => 'b365_' + k), ...LINES.map(k => 'b365_' + k), 'kaynak', 'guvenilirlik'];
   const lines = [head.join(',')];
-  for (const i of idx) { const L = DB.leagues[C.lg[i]]; lines.push([dateStr(C.dt[i]), DB.seasons[C.se[i]], L.country, L.name, DB.teams[C.ht[i]], DB.teams[C.at[i]], ...GOALS.map(k => C[k][i] >= 0 ? C[k][i] : ''), ...ODDS.map(k => isNaN(C[k][i]) ? '' : +C[k][i].toFixed(3)), DB.sources[C.src[i]]?.name || '', REL[C.rel[i]][0]].map(v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v).join(',')); }
+  for (const i of idx) { const L = DB.leagues[C.lg[i]]; lines.push([dateStr(C.dt[i]), DB.seasons[C.se[i]], L.country, L.name, DB.teams[C.ht[i]], DB.teams[C.at[i]], ...GOALS.map(k => C[k][i] >= 0 ? C[k][i] : ''), ...ODDS.map(k => isNaN(C[k][i]) ? '' : +C[k][i].toFixed(3)), ...LINES.map(k => isNaN(C[k][i]) ? '' : +C[k][i].toFixed(2)), DB.sources[C.src[i]]?.name || '', REL[C.rel[i]][0]].map(v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v).join(',')); }
   const b = new Blob(['﻿' + lines.join('\n')], { type: 'text/csv' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'odds-intel-sonuclar.csv'; a.click();
 }
 function matchModal(i) {
@@ -743,6 +764,7 @@ function matchModal(i) {
     <div class="muted mono" style="margin:4px 0 12px">${dateStr(C.dt[i])} · İY ${C.hh[i] >= 0 ? C.hh[i] + '-' + C.ha[i] : '–'}</div>
     ${ob('H', 'MS 1', HEX.H)}${ob('D', 'MS X', HEX.D)}${ob('A', 'MS 2', HEX.A)}
     <div class="row" style="font-size:12px;margin-top:8px"><span>2.5 Üst: <b class="mono">${F2(C.oO[i])} → ${F2(C.cO[i])}</b></span><span>2.5 Alt: <b class="mono">${F2(C.oU[i])} → ${F2(C.cU[i])}</b></span>
+      ${!isNaN(C.ahL[i]) || !isNaN(C.cahL[i]) ? `<span>Asya H. (ev): <b class="mono">${isNaN(C.ahL[i]) ? '–' : (C.ahL[i] > 0 ? '+' : '') + C.ahL[i]} @ ${F2(C.ahH[i])}/${F2(C.ahA[i])} → ${isNaN(C.cahL[i]) ? '–' : (C.cahL[i] > 0 ? '+' : '') + C.cahL[i]} @ ${F2(C.cahH[i])}/${F2(C.cahA[i])}</b></span>` : ''}
       ${['iH', 'iD', 'iA', 'kY', 'kN'].filter(k => !isNaN(C[k][i])).map(k => `<span>${FIELD[k]}: <b class="mono">${F2(C[k][i])}</b></span>`).join('')}</div>
     <div class="note info" style="margin-top:12px">Kaynak: <b>${esc(src?.name)}</b> ${src?.url ? `· <a href="${esc(src.url)}" target="_blank" rel="noopener">bağlantı</a>` : ''} · <span class="tag ${REL[C.rel[i]][1]}">${REL[C.rel[i]][0]}</span></div>
     <div class="row" style="margin-top:12px"><button class="btn pri" id="msim">Bu oranlara benzer maçları bul</button></div>`;
@@ -870,9 +892,10 @@ const ALIASES = {
   cO: ['b365c>2.5', 'ust25', '2.5ust', 'kpust25', 'closeover25'], cU: ['b365c<2.5', 'alt25', '2.5alt', 'kpalt25', 'closeunder25'],
   iH: ['iy1', 'ht1', 'iyms1'], iD: ['iyx', 'htx', 'iymsx'], iA: ['iy2', 'ht2', 'iyms2'],
   kY: ['kgvar', 'bttsyes', 'kg_var', 'gg'], kN: ['kgyok', 'bttsno', 'ng'],
+  ahL: ['b365ah', 'ahh', 'ahcizgi'], ahH: ['b365ahh', 'ahev'], ahA: ['b365aha', 'ahdep'], cahL: ['b365cah', 'ahch'], cahH: ['b365cahh'], cahA: ['b365caha'],
   i05O: ['iy05ust', 'iy0.5ust', 'ht05over'], i05U: ['iy05alt', 'iy0.5alt', 'ht05under'], i15O: ['iy15ust', 'iy1.5ust', 'ht15over'], i15U: ['iy15alt', 'iy1.5alt', 'ht15under'],
 };
-const TARGETS = ['d', 's', 'lg', 'country', 'h', 'a', 'fh', 'fa', 'hh', 'ha', 'ftscore', 'htscore', ...ODDS];
+const TARGETS = ['d', 's', 'lg', 'country', 'h', 'a', 'fh', 'fa', 'hh', 'ha', 'ftscore', 'htscore', ...ODDS, ...LINES];
 const TLABEL = { d: 'Tarih *', s: 'Sezon', lg: 'Lig', country: 'Ülke', h: 'Ev sahibi *', a: 'Deplasman *', fh: 'MS ev gol', fa: 'MS dep gol', hh: 'İY ev gol', ha: 'İY dep gol', ftscore: 'MS skor (2-1)', htscore: 'İY skor (1-0)', ...FIELD };
 let IMP = null;
 function vData(root) {
@@ -902,7 +925,7 @@ function vData(root) {
   root.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { if (!confirm('Bu içe aktarımı kaldırmak istiyor musunuz? (football-data kayıtları etkilenmez)')) return; await IDB.del(b.dataset.del); location.reload(); });
   root.querySelector('#dlall').onclick = () => exportCSV(Array.from({ length: DB.n }, (_, i) => i));
   const covlg = root.querySelector('#covlg');
-  if (covlg) { const dr = () => { const L = m.leagues[covlg.value]; root.querySelector('#covm').innerHTML = `<div class="tw" style="max-height:420px"><table><thead><tr><th>Sezon</th><th class="n">Maç</th><th class="n">Açılış* 1X2</th><th class="n">Kapanış 1X2</th><th class="n">İY skor</th><th class="n">2.5 Ü/A açılış*</th><th class="n">2.5 Ü/A kapanış</th></tr></thead><tbody>${Object.entries(L.seasons).reverse().map(([s, v]) => `<tr><td class="mono">${esc(s)}</td><td class="n">${v.n}</td>${['pre1x2', 'close1x2', 'ht', 'ou', 'closeOU'].map(k => `<td class="n" style="background:rgba(53,211,192,${(v[k] / 100 * 0.35).toFixed(2)})">${v[k]}%</td>`).join('')}</tr>`).join('')}</tbody></table></div>`; }; covlg.onchange = dr; dr(); }
+  if (covlg) { const dr = () => { const L = m.leagues[covlg.value]; root.querySelector('#covm').innerHTML = `<div class="tw" style="max-height:420px"><table><thead><tr><th>Sezon</th><th class="n">Maç</th><th class="n">Açılış* 1X2</th><th class="n">Kapanış 1X2</th><th class="n">İY skor</th><th class="n">2.5 Ü/A açılış*</th><th class="n">2.5 Ü/A kapanış</th><th class="n">AH açılış*</th><th class="n">AH kapanış</th></tr></thead><tbody>${Object.entries(L.seasons).reverse().map(([s, v]) => `<tr><td class="mono">${esc(s)}</td><td class="n">${v.n}</td>${['pre1x2', 'close1x2', 'ht', 'ou', 'closeOU', 'ah', 'closeAH'].map(k => `<td class="n" style="background:rgba(53,211,192,${((v[k] || 0) / 100 * 0.35).toFixed(2)})">${v[k] ?? '–'}%</td>`).join('')}</tr>`).join('')}</tbody></table></div>`; }; covlg.onchange = dr; dr(); }
   if (IMP) renderImport();
 }
 async function readFiles(files) {
@@ -954,6 +977,7 @@ function convertRows() {
     if (rec.fh == null && map.ftscore) { const s = sc(g('ftscore')); if (s) [rec.fh, rec.fa] = s; }
     if (rec.hh == null && map.htscore) { const s = sc(g('htscore')); if (s) [rec.hh, rec.ha] = s; }
     let anyOdd = false; for (const k of ODDS) { const v = pf(g(k)); rec[k] = v > 1 ? v : null; if (v > 1) anyOdd = true; }
+    for (const k of LINES) { const v = pf(g(k)); rec[k] = isFinite(v) ? v : null; }
     if (!rec.d) miss.d++; if (!rec.h) miss.h++; if (!rec.a) miss.a++; if (rec.fh == null) miss.ft++; if (!anyOdd) miss.odds++;
     if (rec.d && rec.h && rec.a) out.push(rec);
   }

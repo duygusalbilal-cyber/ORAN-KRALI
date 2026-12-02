@@ -52,14 +52,20 @@ EXTRA_LEAGUES = {
 
 # Depolanan sütunlar (sıra önemli - frontend aynı sırayı manifest'ten okur)
 COLS = ["d", "t", "s", "h", "a", "fh", "fa", "hh", "ha",
-        "oH", "oD", "oA", "cH", "cD", "cA", "oO", "oU", "cO", "cU"]
+        "oH", "oD", "oA", "cH", "cD", "cA", "oO", "oU", "cO", "cU",
+        "ahL", "ahH", "ahA", "cahL", "cahH", "cahA"]
+SCHEMA = 2  # 2: Bet365 Asya handikap alanları eklendi
 # Kaynak sütun adı -> bizim alan
 ODDS_MAP = {
     "B365H": "oH", "B365D": "oD", "B365A": "oA",
     "B365CH": "cH", "B365CD": "cD", "B365CA": "cA",
     "B365>2.5": "oO", "B365<2.5": "oU",
     "B365C>2.5": "cO", "B365C<2.5": "cU",
+    "B365AHH": "ahH", "B365AHA": "ahA",
+    "B365CAHH": "cahH", "B365CAHA": "cahA",
 }
+# Handikap çizgisi: önce Bet365'in kendi çizgisi (B365AH), yoksa oranların verildiği piyasa çizgisi (AHh, 2019/20+)
+LINE_MAP = {"ahL": ("B365AH", "AHh"), "cahL": ("B365CAH", "AHCh")}
 
 
 def season_codes(full, existing):
@@ -116,6 +122,19 @@ def fnum(v):
     if x <= 1.0 or x > 1000:  # geçersiz oran
         return None
     return round(x, 3)
+
+
+def fline(v):
+    if v is None:
+        return None
+    v = str(v).strip().replace(",", ".")
+    if not v:
+        return None
+    try:
+        x = float(v)
+    except ValueError:
+        return None
+    return round(x, 2) if -10 <= x <= 10 else None
 
 
 def inum(v):
@@ -182,6 +201,16 @@ def parse_csv(text, season_label=None):
         for src, dst in ODDS_MAP.items():
             if present[src]:
                 rec[dst] = fnum(g(r, src))
+        for dst, names in LINE_MAP.items():
+            for n in names:
+                x = fline(g(r, n))
+                if x is not None:
+                    rec[dst] = x
+                    break
+        # çizgisiz handikap oranı anlamsız; oranı olmayan çizgi de
+        for L, H, A in (("ahL", "ahH", "ahA"), ("cahL", "cahH", "cahA")):
+            if rec[L] is None or (rec[H] is None and rec[A] is None):
+                rec[L] = rec[H] = rec[A] = None
         rows.append(rec)
     return rows, present
 
@@ -255,6 +284,8 @@ def coverage(recs):
         "ou": pct(lambda r: r["oO"] is not None),
         "closeOU": pct(lambda r: r["cO"] is not None),
         "ft": pct(lambda r: r["fh"] is not None),
+        "ah": pct(lambda r: r["ahH"] is not None),
+        "closeAH": pct(lambda r: r["cahH"] is not None),
     }
 
 
@@ -296,6 +327,10 @@ def build_fixtures(local=None):
         rec = {"lg": (r.get("Div") or "").strip(), "d": d, "t": (r.get("Time") or "").strip(), "h": h, "a": a}
         for src, dst in ODDS_MAP.items():
             rec[dst] = fnum(r.get(src))
+        for dst, names in LINE_MAP.items():
+            rec[dst] = next((x for x in (fline(r.get(n)) for n in names) if x is not None), None)
+        if rec["ahL"] is None or rec["ahH"] is None:
+            rec["ahL"] = rec["ahH"] = rec["ahA"] = None
         rows.append(rec)
     rows.sort(key=lambda x: (x["d"], x["t"], x["lg"]))
     now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -316,6 +351,9 @@ def main():
     os.makedirs(LEAGUE_DIR, exist_ok=True)
     man_path = os.path.join(DATA, "manifest.json")
     manifest = json.load(open(man_path, encoding="utf-8")) if os.path.exists(man_path) else {"leagues": {}}
+    if manifest.get("schema", 1) < SCHEMA and not args.local:
+        print(f"Şema {manifest.get('schema', 1)} → {SCHEMA}: yeni alanlar için tüm arşiv yeniden taranıyor")
+        args.full = True
     log = []
     only = set(args.leagues.split(",")) if args.leagues else None
     total = {"added": 0, "dup": 0, "filled": 0, "corrected": 0, "skipped_no_b365": 0, "files": 0, "errors": 0}
@@ -392,6 +430,7 @@ def main():
         print("Yaklaşan maçlar:", fx)
 
     manifest["cols"] = COLS
+    manifest["schema"] = SCHEMA
     manifest["generated_at"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     manifest["total_matches"] = sum(v["matches"] for v in manifest["leagues"].values())
     manifest["last_run"] = total
@@ -401,6 +440,8 @@ def main():
         "oO/oU": "Bet365 B365>2.5 / B365<2.5 - erken 2.5 üst/alt.",
         "cO/cU": "Bet365 B365C>2.5 / B365C<2.5 - kapanış 2.5 üst/alt.",
         "hh/ha": "İlk yarı golleri (HTHG/HTAG).",
+        "ahL/ahH/ahA": "Bet365 Asya handikap: çizgi (B365AH, yoksa AHh) ve ev/deplasman oranı (B365AHH/B365AHA) - erken.",
+        "cahL/cahH/cahA": "Bet365 Asya handikap kapanış: çizgi (B365CAH, yoksa AHCh) ve oranlar (B365CAHH/B365CAHA).",
     }
     with open(man_path, "w", encoding="utf-8") as f:
         json.dump(manifest, f, ensure_ascii=False, indent=1)
