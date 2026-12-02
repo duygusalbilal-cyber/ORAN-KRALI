@@ -279,6 +279,32 @@ def write_league(code, recs):
     }
 
 
+def build_fixtures(local=None):
+    """football-data.co.uk/fixtures.csv -> data/fixtures.json (yaklaşan maçlar + Bet365 oranları)."""
+    url = f"{BASE}/fixtures.csv"
+    raw, status = fetch(url, local, "fixtures.csv")
+    if raw is None:
+        return {"status": status, "url": url, "matches": 0}
+    reader = csv.DictReader(io.StringIO(decode(raw)))
+    rows = []
+    for r in reader:
+        r = {(k or "").strip().lstrip("﻿"): (v if isinstance(v, str) else "") for k, v in r.items()}
+        d = pdate(r.get("Date"))
+        h, a = (r.get("HomeTeam") or "").strip(), (r.get("AwayTeam") or "").strip()
+        if not d or not h or not a:
+            continue
+        rec = {"lg": (r.get("Div") or "").strip(), "d": d, "t": (r.get("Time") or "").strip(), "h": h, "a": a}
+        for src, dst in ODDS_MAP.items():
+            rec[dst] = fnum(r.get(src))
+        rows.append(rec)
+    rows.sort(key=lambda x: (x["d"], x["t"], x["lg"]))
+    now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    with open(os.path.join(DATA, "fixtures.json"), "w", encoding="utf-8") as f:
+        json.dump({"generated_at": now, "source": url, "rows": rows}, f, ensure_ascii=False, separators=(",", ":"))
+    with_b365 = sum(1 for x in rows if x["oH"])
+    return {"status": "ok", "url": url, "matches": len(rows), "b365": with_b365, "at": now}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--full", action="store_true")
@@ -359,6 +385,11 @@ def main():
         print(f"{code:4s} {name:22s} {len(rows):6d} satır, B365'li {len(keep):6d}", flush=True)
         if not args.local:
             time.sleep(args.delay)
+
+    if not only:
+        fx = build_fixtures(args.local)
+        manifest["fixtures"] = fx
+        print("Yaklaşan maçlar:", fx)
 
     manifest["cols"] = COLS
     manifest["generated_at"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")

@@ -23,6 +23,7 @@ data/fetch_log.json        → indirilen her dosyanın kaydı
 Kurallar: sadece `B365*` sütunları Bet365 olarak kaydedilir. Bet365 oranı olmayan satırlar atlanır. Mevcut kayıt silinmez. Eksik alan boş kalır, tahminle doldurulmaz.
 
 ## Özellikler
+* **Bugünün Maçları** (ana sayfa): yaklaşan maçlar ve Bet365 oranları (football-data.co.uk/fixtures.csv). Maça dokununca aynı oranlı geçmiş maçlar açılır. Oranları elle de girebilirsin.
 * **Benzer Oranlar**: değer ± tolerans veya min–maks aralığıyla açılış/kapanış 1X2 ve 2.5 Ü/A araması. Sonuçlarda 1/X/2 yüzdeleri ve %95 Wilson güven aralıkları, 2.5 Ü/A, KG, İY 0.5/1.5, İY/MS matrisi, skor dağılımı, ima edilen olasılık karşılaştırması, tarihsel sabit bahis getirisi ve CSV dışa aktarma.
 * **Oran Hareketi**: açılış → kapanış yüzde değişimi, değişim dilimine göre sonuç oranları, favori değişimi, en çok düşen ve yükselen oranlar.
 * **Analiz Merkezi**: oran bandı kalibrasyonu, lig ve sezon trendleri, yıllara göre dağılım, takım ev/deplasman performansı.

@@ -7,7 +7,7 @@ on:
       - "scripts/**"
       - ".github/workflows/update-data.yml"
   schedule:
-    - cron: "17 4 * * *"   # her gün 07:17 (TR) - son 2 sezonu günceller
+    - cron: "17 */4 * * *"   # 4 saatte bir: yaklaşan maçlar + son 2 sezon
   workflow_dispatch:
     inputs:
       full:
