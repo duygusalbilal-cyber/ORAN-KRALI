@@ -1,0 +1,23 @@
+name: BeatTheBookie veri kontrolü
+on:
+  push:
+    branches: [probe-btb]
+    paths: [".github/workflows/probe-btb.yml", "probe/probe.sh"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kontrol
+        run: bash probe/probe.sh 2>&1 | tee probe/run.log
+      - name: Raporu kaydet
+        if: always()
+        run: |
+          git config user.name "odds-data-bot"; git config user.email "odds-data-bot@users.noreply.github.com"
+          git add probe/*.txt probe/run.log || true
+          git commit -m "BeatTheBookie kontrol raporu" || exit 0
+          git push
