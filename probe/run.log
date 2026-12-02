@@ -1,0 +1,19 @@
++ R=probe/report.txt
++ :
++ mkdir -p /tmp/btb
++ cd /tmp/btb
++ curl -sSL -o db.zip 'https://www.dropbox.com/s/adj7xivk40vuvl7/closing_odds_sql_db.zip?dl=1'
++ ls -la db.zip
+-rw-r--r-- 1 runner runner 106173 Dec  2 12:06 db.zip
++ file db.zip
+db.zip: HTML document, ASCII text, with very long lines (60379)
++ unzip -o -q db.zip -d db
+[db.zip]
+  End-of-central-directory signature not found.  Either this file is not
+  a zipfile, or it constitutes one disk of a multi-part archive.  In the
+  latter case the central directory and zipfile comment will be found on
+  the last disk(s) of this archive.
+unzip:  cannot find zipfile directory in one of db.zip or
+        db.zip.zip, and cannot find db.zip.ZIP, period.
++ echo 'UNZIP FAIL'
++ exit 0
