@@ -1,19 +1,19 @@
 {
  "leagues": {
   "E0": {
-   "matches": 9249,
+   "matches": 9250,
    "first": "2002-08-17",
-   "last": "2026-12-02",
+   "last": "2026-12-03",
    "coverage": {
-    "n": 9249,
+    "n": 9250,
     "pre1x2": 100.0,
     "close1x2": 30.2,
     "ht": 100.0,
     "ft": 100.0,
     "ou": 41.0,
-    "closeOU": 30.1,
+    "closeOU": 30.2,
     "ah": 38.1,
-    "closeAH": 30.1
+    "closeAH": 30.2
    },
    "seasons": {
     "2002/03": {
@@ -281,7 +281,7 @@
      "closeAH": 100.0
     },
     "2026/27": {
-     "n": 129,
+     "n": 130,
      "pre1x2": 100.0,
      "close1x2": 100.0,
      "ht": 100.0,
@@ -292,8 +292,8 @@
      "closeAH": 100.0
     }
    },
-   "bytes": 1283432,
-   "sha": "4e4f3b1d29",
+   "bytes": 1283567,
+   "sha": "e3aa53c400",
    "country": "İngiltere",
    "name": "Premier League",
    "source": "football-data.co.uk",
@@ -7278,10 +7278,10 @@
   "cahH",
   "cahA"
  ],
- "generated_at": "2026-12-04T12:31:51Z",
- "total_matches": 191345,
+ "generated_at": "2026-12-04T12:53:44Z",
+ "total_matches": 191346,
  "last_run": {
-  "added": 0,
+  "added": 1,
   "dup": 16380,
   "filled": 0,
   "corrected": 0,
@@ -7304,7 +7304,7 @@
   "url": "https://www.football-data.co.uk/fixtures.csv",
   "matches": 43,
   "with_odds": 43,
-  "at": "2026-12-04T12:31:51Z"
+  "at": "2026-12-04T12:53:44Z"
  },
  "schema": 3,
  "book": "b365",

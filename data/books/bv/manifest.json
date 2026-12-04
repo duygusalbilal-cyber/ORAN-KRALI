@@ -1,11 +1,11 @@
 {
  "leagues": {
   "E0": {
-   "matches": 7729,
+   "matches": 7730,
    "first": "2005-08-13",
-   "last": "2026-12-02",
+   "last": "2026-12-03",
    "coverage": {
-    "n": 7729,
+    "n": 7730,
     "pre1x2": 100.0,
     "close1x2": 31.0,
     "ht": 100.0,
@@ -153,15 +153,15 @@
      "ft": 100.0
     },
     "2026/27": {
-     "n": 129,
+     "n": 130,
      "pre1x2": 100.0,
      "close1x2": 97.7,
      "ht": 100.0,
      "ft": 100.0
     }
    },
-   "bytes": 690022,
-   "sha": "180ac9cd46",
+   "bytes": 690109,
+   "sha": "a296ea8e4b",
    "country": "İngiltere",
    "name": "Premier League",
    "source": "football-data.co.uk",
@@ -3702,7 +3702,7 @@
   "url": "https://www.football-data.co.uk/fixtures.csv",
   "matches": 43,
   "with_odds": 43,
-  "at": "2026-12-04T12:31:51Z"
+  "at": "2026-12-04T12:53:44Z"
  },
  "book": "bv",
  "book_name": "BetVictor",
@@ -3724,10 +3724,10 @@
   "cA"
  ],
  "schema": 3,
- "generated_at": "2026-12-04T12:31:51Z",
- "total_matches": 156669,
+ "generated_at": "2026-12-04T12:53:44Z",
+ "total_matches": 156670,
  "last_run": {
-  "added": 0,
+  "added": 1,
   "dup": 10522,
   "filled": 0,
   "corrected": 0,
