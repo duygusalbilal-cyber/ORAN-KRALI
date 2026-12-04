@@ -345,9 +345,11 @@ const VIEWS = [
   { id: 'data', t: 'Veri Merkezi', sub: 'Kapsam, içe aktarma, mükerrer ve eksik veri kontrolü', ic: 'data', short: 'Veri' },
   { id: 'src', t: 'Kaynak Araştırması', sub: 'İncelenen ücretsiz ve ücretli kaynaklar', ic: 'src', short: 'Kaynak' },
 ];
-let VIEW = (location.hash || '#today').slice(1); if (!VIEWS.find(v => v.id === VIEW)) VIEW = 'today';
+/** Menüde gösterilmeyen sekmeler (kod duruyor; geri açmak için listeden çıkarmak yeterli) */
+const HIDDEN = ['tools', 'dash', 'search', 'move', 'stats', 'data', 'src'];
+let VIEW = (location.hash || '#today').slice(1); if (HIDDEN.includes(VIEW)) VIEW = 'today'; if (!VIEWS.find(v => v.id === VIEW)) VIEW = 'today';
 function nav() {
-  const mk = small => VIEWS.filter(v => !small || !['src', 'search', 'dash'].includes(v.id)).map(v => `<button data-v="${v.id}" class="${v.id === VIEW ? 'on' : ''}">${ICON[v.ic]}${small ? v.short : v.t}</button>`).join('');
+  const mk = small => VIEWS.filter(v => !HIDDEN.includes(v.id)).map(v => `<button data-v="${v.id}" class="${v.id === VIEW ? 'on' : ''}">${ICON[v.ic]}${small ? v.short : v.t}</button>`).join('');
   $('#nav').innerHTML = mk(false); $('#bnav').innerHTML = mk(true);
   for (const b of document.querySelectorAll('[data-v]')) b.onclick = () => { VIEW = b.dataset.v; location.hash = VIEW; render(); window.scrollTo(0, 0); };
 }
