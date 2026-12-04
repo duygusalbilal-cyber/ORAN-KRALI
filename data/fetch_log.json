@@ -1,11 +1,11 @@
 {
- "generated_at": "2026-12-04T09:23:11Z",
+ "generated_at": "2026-12-04T12:23:57Z",
  "summary": {
   "files": 60,
   "errors": 0,
   "books": {
    "b365": {
-    "added": 0,
+    "added": 15,
     "dup": 16365,
     "filled": 0,
     "corrected": 0,
@@ -16,14 +16,14 @@
     "dup": 10535,
     "filled": 0,
     "corrected": 0,
-    "skipped_no_odds": 64272
+    "skipped_no_odds": 64287
    },
    "bv": {
     "added": 0,
     "dup": 10522,
     "filled": 0,
     "corrected": 0,
-    "skipped_no_odds": 64285
+    "skipped_no_odds": 64300
    }
   }
  },
@@ -492,11 +492,11 @@
    "url": "https://www.football-data.co.uk/new/BRA.csv",
    "status": "ok",
    "odds_rows": {
-    "b365": 572,
+    "b365": 582,
     "bw": 0,
     "bv": 0
    },
-   "rows": 5690
+   "rows": 5700
   },
   {
    "url": "https://www.football-data.co.uk/new/CHN.csv",
@@ -552,11 +552,11 @@
    "url": "https://www.football-data.co.uk/new/MEX.csv",
    "status": "ok",
    "odds_rows": {
-    "b365": 462,
+    "b365": 464,
     "bw": 0,
     "bv": 0
    },
-   "rows": 4816
+   "rows": 4818
   },
   {
    "url": "https://www.football-data.co.uk/new/NOR.csv",
@@ -622,11 +622,11 @@
    "url": "https://www.football-data.co.uk/new/USA.csv",
    "status": "ok",
    "odds_rows": {
-    "b365": 690,
+    "b365": 693,
     "bw": 0,
     "bv": 0
    },
-   "rows": 6344
+   "rows": 6347
   }
  ]
 }

@@ -6640,11 +6640,11 @@
    "type": "extra"
   },
   "BRA": {
-   "matches": 572,
+   "matches": 582,
    "first": "2025-08-16",
-   "last": "2026-11-29",
+   "last": "2026-12-03",
    "coverage": {
-    "n": 572,
+    "n": 582,
     "pre1x2": 0.0,
     "close1x2": 100.0,
     "ht": 0.0,
@@ -6667,7 +6667,7 @@
      "closeAH": 0.0
     },
     "2026": {
-     "n": 370,
+     "n": 380,
      "pre1x2": 0.0,
      "close1x2": 100.0,
      "ht": 0.0,
@@ -6678,8 +6678,8 @@
      "closeAH": 0.0
     }
    },
-   "bytes": 83651,
-   "sha": "e06ef3c117",
+   "bytes": 85113,
+   "sha": "11c73f17f7",
    "country": "Brezilya",
    "name": "Serie A",
    "source": "football-data.co.uk",
@@ -6922,11 +6922,11 @@
    "type": "extra"
   },
   "MEX": {
-   "matches": 462,
+   "matches": 464,
    "first": "2025-08-16",
-   "last": "2026-11-30",
+   "last": "2026-12-04",
    "coverage": {
-    "n": 462,
+    "n": 464,
     "pre1x2": 0.0,
     "close1x2": 100.0,
     "ht": 0.0,
@@ -6949,7 +6949,7 @@
      "closeAH": 0.0
     },
     "2026/27": {
-     "n": 161,
+     "n": 163,
      "pre1x2": 0.0,
      "close1x2": 100.0,
      "ht": 0.0,
@@ -6960,8 +6960,8 @@
      "closeAH": 0.0
     }
    },
-   "bytes": 69640,
-   "sha": "18721b5c42",
+   "bytes": 69943,
+   "sha": "09a8737fd0",
    "country": "Meksika",
    "name": "Liga MX",
    "source": "football-data.co.uk",
@@ -7204,11 +7204,11 @@
    "type": "extra"
   },
   "USA": {
-   "matches": 690,
+   "matches": 693,
    "first": "2025-08-17",
-   "last": "2026-11-29",
+   "last": "2026-12-03",
    "coverage": {
-    "n": 690,
+    "n": 693,
     "pre1x2": 0.0,
     "close1x2": 100.0,
     "ht": 0.0,
@@ -7231,7 +7231,7 @@
      "closeAH": 0.0
     },
     "2026": {
-     "n": 528,
+     "n": 531,
      "pre1x2": 0.0,
      "close1x2": 100.0,
      "ht": 0.0,
@@ -7242,8 +7242,8 @@
      "closeAH": 0.0
     }
    },
-   "bytes": 108031,
-   "sha": "e89811e918",
+   "bytes": 108517,
+   "sha": "bb944753a9",
    "country": "ABD",
    "name": "MLS",
    "source": "football-data.co.uk",
@@ -7278,10 +7278,10 @@
   "cahH",
   "cahA"
  ],
- "generated_at": "2026-12-04T09:23:11Z",
- "total_matches": 191330,
+ "generated_at": "2026-12-04T12:23:57Z",
+ "total_matches": 191345,
  "last_run": {
-  "added": 0,
+  "added": 15,
   "dup": 16365,
   "filled": 0,
   "corrected": 0,
@@ -7304,7 +7304,7 @@
   "url": "https://www.football-data.co.uk/fixtures.csv",
   "matches": 43,
   "with_odds": 43,
-  "at": "2026-12-04T09:23:11Z"
+  "at": "2026-12-04T12:23:57Z"
  },
  "schema": 3,
  "book": "b365",
