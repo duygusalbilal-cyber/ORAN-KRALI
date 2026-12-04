@@ -7,7 +7,8 @@ on:
       - "scripts/live_odds.py"
       - ".github/workflows/live-odds.yml"
   schedule:
-    - cron: "23 6 * * *"   # her gün 09:23 (TR) - ücretsiz kota: ayda 250 istek, bu iş günde ~6 harcar
+    - cron: "23 6 * * *"    # sabah 09:23 (TR): tüm turnuvalar, yeni maçların AÇILIŞ oranı (~5 istek)
+    - cron: "53 14 * * *"   # akşam 17:53 (TR): sadece 8 saat içinde başlayacak maçlar, KAPANIŞA yakın oran (en fazla 2 istek)
   workflow_dispatch:
 
 permissions:
@@ -29,7 +30,8 @@ jobs:
       - name: OddsPapi'den güncel maçları çek
         env:
           ODDSPAPI_KEY: ${{ secrets.ODDSPAPI_KEY }}
-        run: python3 scripts/live_odds.py
+        run: |
+          if [ "${{ github.event.schedule }}" = "53 14 * * *" ]; then python3 scripts/live_odds.py --evening; else python3 scripts/live_odds.py; fi
       - name: Kaydet
         run: |
           git config user.name "odds-data-bot"

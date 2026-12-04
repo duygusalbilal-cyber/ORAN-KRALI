@@ -15,7 +15,9 @@ API = "https://api.oddspapi.io/v4"
 KEY = os.environ.get("ODDSPAPI_KEY", "").strip()
 BOOKMAKER = "bet365"
 MONTHLY_CAP = 235          # 250'lik ücretsiz kotadan güvenlik payı
-MAX_TOURNAMENTS = 25       # 5 istek x 5 turnuva
+MAX_TOURNAMENTS = 20       # sabah: 4 istek x 5 turnuva
+EVENING_MAX_CALLS = 2      # akşam: en fazla 2 istek (yaklaşan maçların kapanışa yakın oranı)
+EVENING = "--evening" in sys.argv
 PER_CALL = 5
 
 # Öncelik: (kategori, turnuva adı) için anahtar kelimeler. İlk eşleşen daha önce alınır.
@@ -222,7 +224,7 @@ def main():
     if not KEY:
         save("ODDSPAPI_KEY secret'ı tanımlı değil - atlandı")
         return
-    if st.get("calls_month", 0) + 8 > MONTHLY_CAP:
+    if st.get("calls_month", 0) + (3 if EVENING else 8) > MONTHLY_CAP:
         save("Aylık kota sınırına yaklaşıldı - bu ay için durduruldu")
         return
 
@@ -238,10 +240,10 @@ def main():
         st["sportId"] = sid or 10
     sport = st["sportId"]
 
-    # 2) Takım adları (haftada bir)
+    # 2) Takım adları (haftada bir, sadece sabah)
     pcache = os.path.join(OUT, "participants.json")
     names = json.load(open(pcache, encoding="utf-8")) if os.path.exists(pcache) else {}
-    if not names or (now() - datetime.datetime.fromisoformat(st.get("participants_at", "2000-01-01T00:00:00+00:00"))).days >= 7:
+    if not EVENING and (not names or (now() - datetime.datetime.fromisoformat(st.get("participants_at", "2000-01-01T00:00:00+00:00"))).days >= 7):
         j, code = get("participants", sportId=sport)
         got = {}
         if isinstance(j, dict) and not as_list(j):
@@ -271,32 +273,51 @@ def main():
             json.dump(got, open(mcache, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
         st["markets_status"] = f"{code}: {len(got)} pazar eşlendi"
 
-    # 3) Turnuvalar
-    j, code = get("tournaments", sportId=sport)
-    tours = [t for t in as_list(j) if isinstance(t, dict)]
-    if not tours:
-        save(f"Turnuva listesi alınamadı ({code}): {str(j)[:200]}")
-        return
-    BAD = re.compile(r"amateur|women|kadın|u1\d|u2\d|youth|reserve|premier league cup|premier league 2|primavera|serie c|serie d|futsal|esoccer|virtual|friendly", re.I)
-    active = [t for t in tours if (t.get("upcomingFixtures") or 0) + (t.get("futureFixtures") or 0) > 0
-              and not BAD.search(f"{t.get('categoryName', '')} {t.get('tournamentName', '')}")]
-    st["turkey_tournaments"] = [f"{t.get('tournamentId')}: {t.get('categoryName')} - {t.get('tournamentName')} ({t.get('upcomingFixtures')}/{t.get('futureFixtures')})"
-                                for t in tours if "turk" in (t.get("categoryName") or "").lower()][:15]
+    # 3) Turnuvalar (sabah çalışmasında yenilenir, akşam önbellekten)
+    fpath = os.path.join(OUT, "fixtures.json")
+    prev = json.load(open(fpath, encoding="utf-8")) if os.path.exists(fpath) else {"rows": []}
+    prev_rows = {r["id"]: r for r in prev.get("rows", []) if r.get("id")}
+    if EVENING:
+        # Sadece önümüzdeki 8 saatte maçı olan turnuvalar: kapanışa yakın son oranı yakalamak için
+        soon = now() + datetime.timedelta(hours=8)
+        tids = []
+        for r in prev_rows.values():
+            try:
+                t0 = datetime.datetime.fromisoformat(r["start"].replace("Z", "+00:00"))
+            except Exception:
+                continue
+            if now() < t0 <= soon and r.get("tid") and r["tid"] not in tids:
+                tids.append(r["tid"])
+        tinfo = {str(t["tournamentId"]): t for t in st.get("chosen", []) if str(t["tournamentId"]) in tids}
+        ids = list(tinfo)[:EVENING_MAX_CALLS * PER_CALL]
+        if not ids:
+            save("Akşam: önümüzdeki 8 saatte maç yok - istek harcanmadı")
+            return
+    else:
+        j, code = get("tournaments", sportId=sport)
+        tours = [t for t in as_list(j) if isinstance(t, dict)]
+        if not tours:
+            save(f"Turnuva listesi alınamadı ({code}): {str(j)[:200]}")
+            return
+        BAD = re.compile(r"amateur|women|kadın|u1\d|u2\d|youth|reserve|premier league cup|premier league 2|primavera|serie c|serie d|futsal|esoccer|virtual|friendly", re.I)
+        active = [t for t in tours if (t.get("upcomingFixtures") or 0) + (t.get("futureFixtures") or 0) > 0
+                  and not BAD.search(f"{t.get('categoryName', '')} {t.get('tournamentName', '')}")]
 
-    def rank(t):
-        c, n = (t.get("categoryName") or "").lower(), (t.get("tournamentName") or "").lower()
-        for i, (pc, pn) in enumerate(PRIORITY):
-            if pc in c and pn in n:
-                return (i, -(t.get("upcomingFixtures") or 0))
-        return (999, -(t.get("upcomingFixtures") or 0) * 3 - (t.get("futureFixtures") or 0))
-    active.sort(key=rank)
-    # Öncelik listesinde olanlar + kalan yerlere en çok maçı olanlar
-    chosen = active[:MAX_TOURNAMENTS]
-    tinfo = {str(t["tournamentId"]): t for t in chosen}
+        def rank(t):
+            c, n = (t.get("categoryName") or "").lower(), (t.get("tournamentName") or "").lower()
+            for i, (pc, pn) in enumerate(PRIORITY):
+                if pc in c and pn in n:
+                    return (i, -(t.get("upcomingFixtures") or 0))
+            return (999, -(t.get("upcomingFixtures") or 0) * 3 - (t.get("futureFixtures") or 0))
+        active.sort(key=rank)
+        chosen = active[:MAX_TOURNAMENTS]
+        st["chosen"] = [{"tournamentId": t["tournamentId"], "categoryName": t.get("categoryName", ""), "tournamentName": t.get("tournamentName", "")} for t in chosen]
+        tinfo = {str(t["tournamentId"]): t for t in chosen}
+        ids = list(tinfo)
 
-    # 4) Oranlar: 5'er turnuva
-    rows, errors, sample_done = [], [], False
-    ids = list(tinfo)
+    # 4) Oranlar: 5'er turnuva → anlık görüntü
+    snap, errors = {}, []
+    stamp = now().strftime("%Y-%m-%dT%H:%M:%SZ")
     for i in range(0, len(ids), PER_CALL):
         batch = ids[i:i + PER_CALL]
         j, code = get("odds-by-tournaments", tournamentIds=",".join(batch), bookmaker=BOOKMAKER)
@@ -307,29 +328,62 @@ def main():
             if not isinstance(fx, dict):
                 continue
             bo = (fx.get("bookmakerOdds") or {}).get(BOOKMAKER)
-            if not bo:
+            if not bo or bo.get("suspended"):
                 continue
             od = extract(bo)
-            if not sample_done:
-                st["market_sample"], sample_done = market_sample(bo), True
             if not (od.get("oH") and od.get("oD") and od.get("oA")):
                 continue
             t = tinfo.get(str(fx.get("tournamentId")), {})
             h = fx.get("participant1Name") or names.get(str(fx.get("participant1Id"))) or f"Takım #{fx.get('participant1Id')}"
             a = fx.get("participant2Name") or names.get(str(fx.get("participant2Id"))) or f"Takım #{fx.get('participant2Id')}"
-            start = fx.get("startTime") or ""
-            rows.append({"id": fx.get("fixtureId"), "start": start, "h": h, "a": a,
-                         "cat": t.get("categoryName", ""), "tour": t.get("tournamentName", ""),
-                         **{k: od.get(k) for k in ("oH", "oD", "oA", "oO", "oU", "kY", "kN", "iH", "iD", "iA", "i05O", "i05U", "i15O", "i15U")}})
-    rows.sort(key=lambda r: r["start"])
-    fetched = now().strftime("%Y-%m-%dT%H:%M:%SZ")
-    json.dump({"generated_at": fetched, "source": "OddsPapi", "bookmaker": BOOKMAKER,
-               "tournaments": [f"{t.get('categoryName')} - {t.get('tournamentName')}" for t in chosen], "rows": rows},
-              open(os.path.join(OUT, "fixtures.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+            snap[fx.get("fixtureId")] = {"start": fx.get("startTime") or "", "h": h, "a": a, "tid": str(fx.get("tournamentId")),
+                                         "cat": t.get("categoryName", ""), "tour": t.get("tournamentName", ""), "od": od}
 
+    # 5) Birleştir: açılış = ilk görülen oran (asla değişmez), kapanış = maç başlamadan önceki son oran
+    OPEN = ("oH", "oD", "oA", "oO", "oU", "kY", "kN", "iH", "iD", "iA", "i05O", "i05U", "i15O", "i15U")
+    rows = dict(prev_rows)
+    new_n = upd_n = 0
+    for fid, x in snap.items():
+        try:
+            started = datetime.datetime.fromisoformat(x["start"].replace("Z", "+00:00")) <= now()
+        except Exception:
+            started = False
+        od = x["od"]
+        latest = {"cH": od.get("oH"), "cD": od.get("oD"), "cA": od.get("oA"), "cO": od.get("oO"), "cU": od.get("oU"), "ckY": od.get("kY"), "ckN": od.get("kN")}
+        r = rows.get(fid)
+        if r is None:
+            r = {"id": fid, **{k: od.get(k) for k in OPEN}, "openAt": stamp, "hist": []}
+            rows[fid] = r
+            new_n += 1
+        else:
+            upd_n += 1
+            r.setdefault("openAt", prev.get("generated_at"))
+            for k in OPEN:               # açılışta boş kalan pazar sonradan açıldıysa ilk görüldüğü değeri yaz
+                if r.get(k) is None and od.get(k) is not None:
+                    r[k] = od.get(k)
+        r.update(start=x["start"], h=x["h"], a=x["a"], tid=x["tid"], cat=x["cat"], tour=x["tour"])
+        if not started:                  # başlamış maçın oranı canlı orandır; kapanış olarak kullanılmaz
+            r.update(latest, lastAt=stamp)
+            hist = r.setdefault("hist", [])
+            pt = [stamp[5:16], od.get("oH"), od.get("oD"), od.get("oA")]
+            if not hist or hist[-1][1:] != pt[1:]:
+                hist.append(pt)
+            r["hist"] = hist[-12:]
+    # Başlamış maçlar 2 gün daha tutulur (kapanış görünsün), sonra silinir
+    cutoff = now() - datetime.timedelta(days=2)
+    def keep(r):
+        try:
+            return datetime.datetime.fromisoformat(r["start"].replace("Z", "+00:00")) >= cutoff
+        except Exception:
+            return False
+    out = sorted((r for r in rows.values() if keep(r)), key=lambda r: r.get("start", ""))
+    json.dump({"generated_at": stamp, "source": "OddsPapi", "bookmaker": BOOKMAKER, "mode": "evening" if EVENING else "morning",
+               "tournaments": [f"{t.get('categoryName')} - {t.get('tournamentName')}" for t in st.get("chosen", [])], "rows": out},
+              open(fpath, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     if errors:
         st["errors"] = errors[-5:]
-    save(f"OK: {len(rows)} maç, {len(chosen)} turnuva" + (f", {len(errors)} hata" if errors else ""))
+    save(f"OK ({'akşam' if EVENING else 'sabah'}): {len(snap)} maç alındı, {new_n} yeni, {upd_n} güncellendi, listede {len(out)}"
+         + (f", {len(errors)} hata" if errors else ""))
 
 
 if __name__ == "__main__":

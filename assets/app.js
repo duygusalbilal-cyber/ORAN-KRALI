@@ -449,8 +449,9 @@ function liveRows(L) {
   const fetched = Date.parse(L.generated_at || 0);
   return (L.rows || []).filter(r => r.oH && r.oD && r.oA && r.start).map(r => {
     const t = Date.parse(r.start), tr = new Date(t + 3 * 36e5).toISOString();
-    return { id: r.id, h: r.h, a: r.a, lg: liveLg(r.cat, r.tour), oH: r.oH, oD: r.oD, oA: r.oA, oO: r.oO, oU: r.oU, kY: r.kY, kN: r.kN, iH: r.iH, iD: r.iD, iA: r.iA, i05O: r.i05O, i05U: r.i05U, i15O: r.i15O, i15U: r.i15U,
-      trd: tr.slice(0, 10), trt: tr.slice(11, 16), live: true, fetched: L.generated_at, basis: (t - fetched) <= 12 * 36e5 ? 'c' : 'o' };
+    return { id: r.id, h: r.h, a: r.a, lg: liveLg(r.cat, r.tour), oH: r.oH, oD: r.oD, oA: r.oA, oO: r.oO, oU: r.oU, kY: r.kY, kN: r.kN,
+      cH: r.cH, cD: r.cD, cA: r.cA, cO: r.cO, cU: r.cU, ckY: r.ckY, ckN: r.ckN, openAt: r.openAt || L.generated_at, lastAt: r.lastAt, hist: r.hist || [], started: t <= Date.now(), iH: r.iH, iD: r.iD, iA: r.iA, i05O: r.i05O, i05U: r.i05U, i15O: r.i15O, i15U: r.i15U,
+      trd: tr.slice(0, 10), trt: tr.slice(11, 16), live: true, fetched: L.generated_at, basis: 'o' };
   });
 }
 function todayStr(off = 0) { const d = new Date(Date.now() + off * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
@@ -611,11 +612,15 @@ function addFxModal(after) {
     $('#modal').classList.remove('on'); after();
   };
 }
+/** Satırın seçili baza göre oranı: kapanışta (varsa) son görülen oran, açılışta ilk görülen oran */
+const mvPctTxt = (a, b) => { if (!(a && b) || a === b) return ''; const pc = 100 * (b - a) / a; return `<span class="mv ${pc < 0 ? 'dn' : 'up'}" style="font-size:10px">${pc < 0 ? '▼' : '▲'}${Math.abs(pc).toFixed(1)}%</span>`; };
+const fxOdd = (r, k, p) => (p === 'c' && r['c' + k] != null ? r['c' + k] : r['o' + k]);
+const trTime = iso => iso ? new Date(Date.parse(iso) + 3 * 36e5).toISOString().slice(5, 16).replace('T', ' ').replace(/^(\d\d)-(\d\d)/, '$2.$1') : '';
 function quickStats(r, tol) {
   const C = DB.cols, p = r.basis || 'o', AH = C[p + 'H'], AD = C[p + 'D'], AA = C[p + 'A'], e = tol + 1e-4, li = FXS.same ? DB.lgIdx.get(r.lg) : null;
-  let n = 0, H = 0, D = 0, A = 0;
+  let n = 0, H = 0, D = 0, A = 0; const xH = fxOdd(r, 'H', p), xD = fxOdd(r, 'D', p), xA = fxOdd(r, 'A', p);
   for (let i = 0; i < DB.n; i++) {
-    if (!(Math.abs(AH[i] - r.oH) <= e && Math.abs(AD[i] - r.oD) <= e && Math.abs(AA[i] - r.oA) <= e)) continue;
+    if (!(Math.abs(AH[i] - xH) <= e && Math.abs(AD[i] - xD) <= e && Math.abs(AA[i] - xA) <= e)) continue;
     if (C.rel[i] < 1 || C.fh[i] < 0 || (li != null && C.lg[i] !== li)) continue;
     n++; const x = res(i); if (x === 'H') H++; else if (x === 'D') D++; else A++;
   }
@@ -652,8 +657,10 @@ async function vToday(root) {
       if (r.lg !== lastL) { lastL = r.lg; html += `<div class="muted" style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;margin:12px 0 6px">${esc(lgName(r.lg))}</div>`; }
       const k = rows.indexOf(r);
       html += `<div class="grp" data-k="${k}" style="margin-bottom:8px;cursor:pointer">
-        <div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><div style="min-width:0"><span class="mono muted" style="font-size:12px">${esc(r.trt)}</span> <b>${esc(r.h)} – ${esc(r.a)}</b>${r.man ? ` <span class="tag user">elle · ${r.basis === 'c' ? 'güncel→kapanış' : 'açılış'}</span>` : ''}${r.live ? ` <span class="tag real">güncel oran</span>` : ''}</div>${r.man ? `<button class="btn sm" data-rm="${esc(r.id)}" title="Sil">✕</button>` : ''}<span style="color:var(--acc);font-size:18px">›</span></div>
+        <div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><div style="min-width:0"><span class="mono muted" style="font-size:12px">${esc(r.trt)}</span> <b>${esc(r.h)} – ${esc(r.a)}</b>${r.man ? ` <span class="tag user">elle · ${r.basis === 'c' ? 'güncel→kapanış' : 'açılış'}</span>` : ''}${r.live ? ` <span class="tag real">${r.started ? 'başladı' : 'açılış + son'}</span>` : ''}</div>${r.man ? `<button class="btn sm" data-rm="${esc(r.id)}" title="Sil">✕</button>` : ''}<span style="color:var(--acc);font-size:18px">›</span></div>
         <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0">${[['1', r.oH, 'H'], ['X', r.oD, 'D'], ['2', r.oA, 'A']].map(([l, v, c]) => `<div style="text-align:center;padding:7px;border-radius:9px;background:var(--bg);border:1px solid var(--line2)"><div class="muted" style="font-size:10px">MS ${l}</div><div class="mono" style="font-size:16px;font-weight:700;color:${HEX[c]}">${F2(v)}</div></div>`).join('')}</div>
+        ${r.live && r.cH ? (() => { const mv = k => { const a = r['o' + k], b = r['c' + k]; if (!(a && b) || a === b) return ''; const pc = 100 * (b - a) / a; return `<span class="mv ${pc < 0 ? 'dn' : 'up'}">${pc < 0 ? '▼' : '▲'}${Math.abs(pc).toFixed(1)}%</span>`; };
+          return `<div style="font-size:11.5px;margin:-2px 0 6px;line-height:1.6"><span class="muted">Açılış ${trTime(r.openAt)}:</span> <span class="mono">${F2(r.oH)} / ${F2(r.oD)} / ${F2(r.oA)}</span><br><span class="muted">${r.started ? 'Kapanış' : 'Son'} ${trTime(r.lastAt)}:</span> <b class="mono">${F2(r.cH)} ${mv('H')} / ${F2(r.cD)} ${mv('D')} / ${F2(r.cA)} ${mv('A')}</b></div>`; })() : ''}
         ${r.oO || r.ahL != null ? `<div class="muted mono" style="font-size:11px;margin-bottom:6px">${r.oO ? `2.5 Üst ${F2(r.oO)} · 2.5 Alt ${F2(r.oU)}` : ''}${r.ahL != null ? ` · AH ${fmtV('l', r.ahL)} @ ${F2(r.ahH)}/${F2(r.ahA)}` : ''}</div>` : ''}
         ${r.live && (r.kY || r.iH || r.i05O) ? `<div class="muted mono" style="font-size:11px;margin-bottom:6px">${r.kY ? `KG Var ${F2(r.kY)} / Yok ${F2(r.kN)}` : ''}${r.iH ? ` · İY ${F2(r.iH)}/${F2(r.iD)}/${F2(r.iA)}` : ''}${r.i05O ? ` · İY0.5Ü ${F2(r.i05O)}` : ''}${r.i15O ? ` · İY1.5Ü ${F2(r.i15O)}` : ''}</div>` : ''}
         <div class="qs" data-q="${k}" style="font-size:12px;line-height:1.7"><span class="muted">hesaplanıyor…</span></div></div>`;
@@ -675,24 +682,26 @@ function fxDetail(root, r, rows) {
   <button class="btn" id="fxback" style="margin-bottom:12px">‹ Günün maçları</button>
   <div class="card"><div class="muted" style="font-size:12px">${esc(lgName(r.lg))} · ${esc(r.trd)} ${esc(r.trt)} (TR)</div>
     <div style="font-size:20px;font-weight:700;margin:4px 0 10px">${esc(r.h)} – ${esc(r.a)}</div>
-    <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:6px">${[['1', r.oH, 'H'], ['X', r.oD, 'D'], ['2', r.oA, 'A']].map(([l, v, c]) => `<div style="text-align:center;padding:9px;border-radius:10px;background:var(--bg);border:1px solid var(--line2)"><div class="muted" style="font-size:10px">MS ${l} <span class="mlbl">${r.basis === 'c' ? 'güncel' : 'açılış*'}</span></div><div class="mono" style="font-size:20px;font-weight:700;color:${HEX[c]}">${F2(v)}</div></div>`).join('')}</div>
+    <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:6px">${[['1', 'H'], ['X', 'D'], ['2', 'A']].map(([l, c]) => `<div style="text-align:center;padding:9px;border-radius:10px;background:var(--bg);border:1px solid var(--line2)"><div class="muted" style="font-size:10px">MS ${l} açılış${r.live ? '' : '*'}</div><div class="mono" style="font-size:20px;font-weight:700;color:${HEX[c]}">${F2(r['o' + c])}</div>${r.live && r.cH ? `<div class="muted" style="font-size:10px;margin-top:4px">${r.started ? 'kapanış' : 'son'}</div><div class="mono" style="font-size:16px;font-weight:700">${F2(r['c' + c])} ${mvPctTxt(r['o' + c], r['c' + c])}</div>` : ''}</div>`).join('')}</div>
+    ${r.live && r.hist && r.hist.length > 1 ? `<div class="muted" style="font-size:11px;margin-top:8px">Oran geçmişi (1 / X / 2): ${r.hist.map(h => `<span class="mono">${trTime((r.openAt || '2026').slice(0, 4) + '-' + h[0] + ':00Z')} ${F2(h[1])}/${F2(h[2])}/${F2(h[3])}</span>`).join(' → ')}</div>` : ''}
     ${r.oO ? `<label class="chk" style="margin-top:10px"><input type="checkbox" id="fxou"> 2.5 Üst ${F2(r.oO)} / Alt ${F2(r.oU)} oranını da eşleştir</label>` : ''}
     ${r.ahL != null ? `<label class="chk" style="margin-top:10px"><input type="checkbox" id="fxah"> Asya handikap ${fmtV('l', r.ahL)} @ ${F2(r.ahH)} / ${F2(r.ahA)} da eşleştir</label>` : ''}
     ${r.live && (r.kY || r.iH || r.i05O || r.i15O) ? `<div class="grid" style="grid-template-columns:repeat(2,1fr);gap:6px;margin-top:10px;font-size:12px">${[['KG Var', r.kY], ['KG Yok', r.kN], ['İY 1', r.iH], ['İY X', r.iD], ['İY 2', r.iA], ['İY 0.5 Üst', r.i05O], ['İY 0.5 Alt', r.i05U], ['İY 1.5 Üst', r.i15O], ['İY 1.5 Alt', r.i15U]].filter(x => x[1]).map(([l, v]) => `<div class="grp" style="padding:7px 10px;display:flex;justify-content:space-between"><span class="muted">${l}</span><b class="mono">${F2(v)}</b></div>`).join('')}</div>
       <div class="muted" style="font-size:11px;margin-top:4px">KG ve İY oranları bilgi amaçlı gösterilir; geçmiş arşivde bu oranlar olmadığı için eşleştirmede kullanılamaz. Bu maçların geçmiş KG/İY <b>sonuç</b> yüzdeleri aşağıda.</div>` : ''}
-    ${r.live ? `<div class="muted" style="font-size:11.5px;margin-top:8px">Oranlar ${esc((r.fetched || '').slice(0, 16).replace('T', ' '))} UTC'de alındı (OddsPapi · Bet365).</div>` : ''}
-    <div class="fld" style="margin-top:12px"><label>Geçmişteki hangi oranla karşılaştırılsın?</label><div class="seg" id="fxbas"><button data-v="o" class="${(r.basis || 'o') === 'o' ? 'on' : ''}">Açılış* (2002 →)</button><button data-v="c" class="${r.basis === 'c' ? 'on' : ''}">Kapanış (2019 →)</button></div></div>
+    ${r.live ? `<div class="muted" style="font-size:11.5px;margin-top:8px">Açılış: maç listeye ilk girdiğinde görülen Bet365 oranı (${trTime(r.openAt)}). ${r.started ? 'Kapanış' : 'Son'}: maç başlamadan önce alınan son oran (${trTime(r.lastAt)}). Kaynak: OddsPapi.</div>` : ''}
+    <div class="fld" style="margin-top:12px"><label>Geçmişteki hangi oranla karşılaştırılsın?</label><div class="seg" id="fxbas"><button data-v="o" class="${(r.basis || 'o') === 'o' ? 'on' : ''}">${r.live ? 'Açılışı ↔ geçmiş açılış*' : 'Açılış* (2002 →)'}</button><button data-v="c" class="${r.basis === 'c' ? 'on' : ''}">${r.live && r.cH ? 'Son/kapanışı ↔ geçmiş kapanış' : 'Kapanış (2019 →)'}</button></div></div>
     <div class="fld" style="margin-top:12px"><label>Eşleşme</label><div class="chips" id="fxtol">${[0, 0.01, 0.02, 0.05].map(t => `<span class="chip ${+T.tol === t ? 'on' : ''}" data-v="${t}">${t ? '±' + t : 'Birebir aynı'}</span>`).join('')}</div></div>
     ${DB.lgIdx.has(r.lg) ? `<label class="chk" style="margin-top:10px"><input type="checkbox" id="fxsame2" ${FXS.same ? 'checked' : ''}> Sadece ${esc(lgName(r.lg))} maçları</label>` : `<div class="note" style="margin-top:10px">${r.man ? 'Elle eklenen maç. ' : ''}Bu lig/kupa için geçmiş veri yok; tüm liglerdeki aynı oranlı lig maçlarıyla karşılaştırılıyor. Kupa maçları farklı oynanabilir, sonuçları buna göre oku.</div>`}
   </div>
   <div id="tres"></div>`;
   const run = () => {
     const ou = root.querySelector('#fxou')?.checked, ah = root.querySelector('#fxah')?.checked && r.ahL != null;
-    Object.assign(T, { h: String(r.oH), d: String(r.oD), a: String(r.oA), o: ou && r.oO ? String(r.oO) : '', u: ou && r.oU ? String(r.oU) : '', l: ah ? String(r.ahL) : '', x: ah && r.ahH ? String(r.ahH) : '', y: ah && r.ahA ? String(r.ahA) : '', basis: r.basis || 'o', lg: FXS.same && DB.lgIdx.has(r.lg) ? r.lg : '', title: `${r.h} – ${r.a}` });
+    const p = r.basis || 'o', oO = fxOdd(r, 'O', p), oU = fxOdd(r, 'U', p);
+    Object.assign(T, { h: String(fxOdd(r, 'H', p)), d: String(fxOdd(r, 'D', p)), a: String(fxOdd(r, 'A', p)), o: ou && oO ? String(oO) : '', u: ou && oU ? String(oU) : '', l: ah ? String(r.ahL) : '', x: ah && r.ahH ? String(r.ahH) : '', y: ah && r.ahA ? String(r.ahA) : '', basis: r.basis || 'o', lg: FXS.same && DB.lgIdx.has(r.lg) ? r.lg : '', title: `${r.h} – ${r.a}` });
     ls.set('T', T); runToday(false);
   };
   root.querySelector('#fxback').onclick = () => { FXSEL = null; render(); };
-  root.querySelector('#fxbas').onclick = e => { const b = e.target.closest('button'); if (!b) return; r.basis = b.dataset.v; root.querySelectorAll('#fxbas button').forEach(x => x.classList.toggle('on', x === b)); root.querySelectorAll('.mlbl').forEach(x => x.textContent = r.basis === 'c' ? 'güncel' : 'açılış*'); run(); };
+  root.querySelector('#fxbas').onclick = e => { const b = e.target.closest('button'); if (!b) return; r.basis = b.dataset.v; root.querySelectorAll('#fxbas button').forEach(x => x.classList.toggle('on', x === b)); run(); };
   root.querySelector('#fxtol').onclick = e => { const c = e.target.closest('.chip'); if (!c) return; T.tol = +c.dataset.v; root.querySelectorAll('#fxtol .chip').forEach(x => x.classList.toggle('on', x === c)); run(); };
   root.querySelector('#fxsame2')?.addEventListener('change', e => { FXS.same = e.target.checked; ls.set('FXS', FXS); run(); });
   root.querySelector('#fxou')?.addEventListener('change', run);
