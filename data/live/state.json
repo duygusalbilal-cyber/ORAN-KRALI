@@ -1,0 +1,16 @@
+{
+ "month": "2026-12",
+ "calls_month": 8,
+ "last_run": "2026-12-04T12:24:21Z",
+ "log": [
+  {
+   "at": "2026-12-04T12:24:21Z",
+   "status": "OK: 212 maç, 25 turnuva",
+   "calls": 8
+  }
+ ],
+ "sportId": 10,
+ "participants_at": "2026-12-04T12:24:25.429423+00:00",
+ "participants_status": "200: 21965 takım",
+ "status": "OK: 212 maç, 25 turnuva"
+}
