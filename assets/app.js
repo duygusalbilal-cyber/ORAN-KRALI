@@ -547,9 +547,45 @@ function ukToTr(d, t) {
   const tr = new Date(utcGuess - (bst ? 36e5 : 0) + 3 * 36e5);
   return { d: tr.toISOString().slice(0, 10), t: tr.toISOString().slice(11, 16) };
 }
+/** Kullanıcının elle eklediği maçlar (bu cihazda, bahisçiye göre ayrı) */
+const myFx = () => ls.get('myfx_' + BOOK, []);
 function fxRows(fx) {
-  return (fx.rows || []).filter(r => r.oH && r.oD && r.oA).map(r => { const tr = ukToTr(r.d, r.t); return { ...r, trd: tr.d, trt: tr.t }; })
-    .filter(r => r.trd >= todayStr()).sort((a, b) => (a.trd + a.trt).localeCompare(b.trd + b.trt));
+  const src = (fx.rows || []).filter(r => r.oH && r.oD && r.oA).map(r => { const tr = ukToTr(r.d, r.t); return { ...r, trd: tr.d, trt: tr.t }; });
+  const mine = myFx().map(r => ({ ...r, trd: r.d, trt: r.t, man: true }));
+  return [...src, ...mine].filter(r => r.trd >= todayStr()).sort((a, b) => (a.trd + a.trt).localeCompare(b.trd + b.trt) || (a.lg || '').localeCompare(b.lg || ''));
+}
+function addFxModal(after) {
+  const names = [...new Set(DB.teams)].sort((a, b) => a.localeCompare(b, 'tr'));
+  const lgs = DB.leagues.filter(l => l.n).sort((a, b) => (a.country + a.name).localeCompare(b.country + b.name, 'tr'));
+  const now = new Date(), hh = String(Math.min(23, now.getHours() + 1)).padStart(2, '0') + ':00';
+  const odd = (k, l) => `<div class="fld"><label>${l}</label><input id="af_${k}" inputmode="decimal" placeholder="—" style="text-align:center;font-size:17px"></div>`;
+  $('#modalBody').innerHTML = `<h3>Maç ekle <span class="tag">${esc(BK.name)} oranları</span><button class="btn sm" id="afx" style="margin-left:auto">✕</button></h3>
+    <datalist id="afteams">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+    <div class="muted" style="font-size:12px;margin-bottom:10px">Flashscore'da (veya başka bir yerde) gördüğün <b>${esc(BK.name)}</b> oranlarını gir. Başka bahisçinin oranını girme; geçmiş ${esc(BK.name)} maçlarıyla karşılaştırılacak.</div>
+    <div class="fgrid" style="grid-template-columns:1fr 1fr">
+      <div class="fld"><label>Ev sahibi</label><input id="af_h" list="afteams" style="font-family:inherit"></div>
+      <div class="fld"><label>Deplasman</label><input id="af_a" list="afteams" style="font-family:inherit"></div></div>
+    <div class="fgrid" style="grid-template-columns:1fr 1fr;margin-top:10px">
+      <div class="fld"><label>Tarih</label><input id="af_d" type="date" value="${todayStr()}" style="font-family:inherit"></div>
+      <div class="fld"><label>Saat (TR)</label><input id="af_t" type="time" value="${hh}" style="font-family:inherit"></div></div>
+    <div class="fld" style="margin-top:10px"><label>Lig</label><select class="sel" id="af_lg"><option value="">Diğer / kupa (aşağıya yaz)</option>${lgs.map(l => `<option value="${esc(l.code)}">${esc(l.country)} ${esc(l.name)}</option>`).join('')}</select>
+      <input id="af_lgt" placeholder="ör. Türkiye Kupası" style="margin-top:6px;font-family:inherit"></div>
+    <div class="fgrid" style="grid-template-columns:repeat(3,1fr);margin-top:10px">${odd('oH', 'MS 1')}${odd('oD', 'MS X')}${odd('oA', 'MS 2')}</div>
+    ${BOOK === 'b365' ? `<div class="fgrid" style="grid-template-columns:1fr 1fr;margin-top:10px">${odd('oO', '2.5 Üst (ops.)')}${odd('oU', '2.5 Alt (ops.)')}</div>` : ''}
+    <button class="btn pri" id="afok" style="width:100%;margin-top:14px;padding:12px">Listeye ekle</button>
+    <div class="muted" style="font-size:11.5px;margin-top:8px">Bu cihazda saklanır; maç günü geçince listeden kalkar. Lig seçersen sonuçlar o lige göre de filtrelenebilir; kupa maçları tüm liglerdeki lig maçlarıyla karşılaştırılır.</div>`;
+  $('#modal').classList.add('on');
+  $('#afx').onclick = () => $('#modal').classList.remove('on');
+  $('#af_lg').onchange = e => { $('#af_lgt').style.display = e.target.value ? 'none' : ''; };
+  $('#afok').onclick = () => {
+    const v = id => ($('#af_' + id)?.value || '').trim(), o = k => { const x = pf(v(k)); return x > 1 ? +x.toFixed(2) : null; };
+    const r = { id: 'm' + Date.now(), h: v('h'), a: v('a'), d: v('d'), t: v('t'), lg: v('lg') || v('lgt') || 'Diğer', oH: o('oH'), oD: o('oD'), oA: o('oA'), oO: o('oO'), oU: o('oU') };
+    if (!r.h || !r.a) return alert('Takım adlarını gir.');
+    if (!r.d) return alert('Tarih gir.');
+    if (!(r.oH && r.oD && r.oA)) return alert('MS 1, X ve 2 oranlarının üçünü de gir (ör. 1.85).');
+    const L = myFx().filter(x => x.d >= todayStr()); L.push(r); ls.set('myfx_' + BOOK, L);
+    $('#modal').classList.remove('on'); after();
+  };
 }
 function quickStats(r, tol) {
   const C = DB.cols, p = 'o', AH = C[p + 'H'], AD = C[p + 'D'], AA = C[p + 'A'], e = tol + 1e-4, li = FXS.same ? DB.lgIdx.get(r.lg) : null;
@@ -575,6 +611,7 @@ async function vToday(root) {
   const shown = rows.filter(r => FXS.day === 'all' || r.trd === (FXS.day === 'today' ? t0 : t1));
   const dayLbl = d => d === t0 ? 'Bugün' : d === t1 ? 'Yarın' : new Date(d + 'T12:00').toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' });
   root.innerHTML = `
+  <button class="btn pri" id="fxadd" style="width:100%;margin-bottom:12px;padding:11px">+ Maç ekle (Flashscore vb.'den ${esc(BK.name)} oranlarıyla)</button>
   <div class="row" style="margin-bottom:12px">
     <div class="seg" id="fxday"><button data-v="today" class="${FXS.day === 'today' ? 'on' : ''}">Bugün (${rows.filter(r => r.trd === t0).length})</button><button data-v="tomorrow" class="${FXS.day === 'tomorrow' ? 'on' : ''}">Yarın (${rows.filter(r => r.trd === t1).length})</button><button data-v="all" class="${FXS.day === 'all' ? 'on' : ''}">Tümü (${rows.length})</button></div>
     <label class="chk"><input type="checkbox" id="fxsame" ${FXS.same ? 'checked' : ''}> Sadece aynı ligde ara</label></div>
@@ -583,7 +620,7 @@ async function vToday(root) {
   <div id="fxl"></div>`;
   const el = root.querySelector('#fxl');
   if (!shown.length) {
-    el.innerHTML = `<div class="empty">${rows.length ? 'Bu gün için oranı yayınlanmış maç yok.' : 'Şu an oranı yayınlanmış yaklaşan maç yok.'}<br><span class="muted" style="font-size:12.5px">Kaynak, hafta sonu maçlarının oranlarını genelde Cuma, hafta içi maçlarınkini Salı günü yayınlar. Arada oynanacak bir maç için oranları Bet365'ten bakıp <b>Oran Gir</b> sayfasından girebilirsin.</span></div>`;
+    el.innerHTML = `<div class="empty">${rows.length ? 'Bu gün için oranı yayınlanmış maç yok.' : 'Şu an oranı yayınlanmış yaklaşan maç yok.'}<br><span class="muted" style="font-size:12.5px">Kaynak, hafta sonu maçlarının oranlarını genelde Cuma, hafta içi maçlarınkini Salı günü yayınlar. Arada oynanacak bir maçı yukarıdaki <b>+ Maç ekle</b> ile ekleyebilirsin.</span></div>`;
   } else {
     let html = '', lastD = '', lastL = '';
     for (const r of shown) {
@@ -591,18 +628,20 @@ async function vToday(root) {
       if (r.lg !== lastL) { lastL = r.lg; html += `<div class="muted" style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;margin:12px 0 6px">${esc(lgName(r.lg))}</div>`; }
       const k = rows.indexOf(r);
       html += `<div class="grp" data-k="${k}" style="margin-bottom:8px;cursor:pointer">
-        <div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><div style="min-width:0"><span class="mono muted" style="font-size:12px">${esc(r.trt)}</span> <b>${esc(r.h)} – ${esc(r.a)}</b></div><span style="color:var(--acc);font-size:18px">›</span></div>
+        <div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><div style="min-width:0"><span class="mono muted" style="font-size:12px">${esc(r.trt)}</span> <b>${esc(r.h)} – ${esc(r.a)}</b>${r.man ? ' <span class="tag user">elle eklendi</span>' : ''}</div>${r.man ? `<button class="btn sm" data-rm="${esc(r.id)}" title="Sil">✕</button>` : ''}<span style="color:var(--acc);font-size:18px">›</span></div>
         <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0">${[['1', r.oH, 'H'], ['X', r.oD, 'D'], ['2', r.oA, 'A']].map(([l, v, c]) => `<div style="text-align:center;padding:7px;border-radius:9px;background:var(--bg);border:1px solid var(--line2)"><div class="muted" style="font-size:10px">MS ${l}</div><div class="mono" style="font-size:16px;font-weight:700;color:${HEX[c]}">${F2(v)}</div></div>`).join('')}</div>
         ${r.oO || r.ahL != null ? `<div class="muted mono" style="font-size:11px;margin-bottom:6px">${r.oO ? `2.5 Üst ${F2(r.oO)} · 2.5 Alt ${F2(r.oU)}` : ''}${r.ahL != null ? ` · AH ${fmtV('l', r.ahL)} @ ${F2(r.ahH)}/${F2(r.ahA)}` : ''}</div>` : ''}
         <div class="qs" data-q="${k}" style="font-size:12px;line-height:1.7"><span class="muted">hesaplanıyor…</span></div></div>`;
     }
     el.innerHTML = html;
-    el.querySelectorAll('[data-k]').forEach(d => d.onclick = () => { FXSEL = +d.dataset.k; window.scrollTo(0, 0); render(); });
+    el.querySelectorAll('[data-k]').forEach(d => d.onclick = e => { if (e.target.closest('[data-rm]')) return; FXSEL = +d.dataset.k; window.scrollTo(0, 0); render(); });
+    el.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { if (!confirm('Bu maç listeden silinsin mi?')) return; ls.set('myfx_' + BOOK, myFx().filter(x => x.id !== b.dataset.rm)); render(); });
     // hızlı özetleri parça parça hesapla (arayüz donmasın)
     const qs = [...el.querySelectorAll('.qs')]; let j = 0;
     const step = () => { const end = Math.min(qs.length, j + 4); for (; j < end; j++) { const r = rows[+qs[j].dataset.q]; qs[j].innerHTML = qsHtml(quickStats(r, 0), 'Birebir:') + '<br>' + qsHtml(quickStats(r, 0.02), '±0.02:'); } if (j < qs.length) setTimeout(step, 0); };
     setTimeout(step, 30);
   }
+  root.querySelector('#fxadd').onclick = () => addFxModal(() => { FXS.day = 'all'; ls.set('FXS', FXS); render(); });
   root.querySelector('#fxday').onclick = e => { const b = e.target.closest('button'); if (!b) return; FXS.day = b.dataset.v; ls.set('FXS', FXS); render(); };
   root.querySelector('#fxsame').onchange = e => { FXS.same = e.target.checked; ls.set('FXS', FXS); render(); };
 }
@@ -615,17 +654,17 @@ function fxDetail(root, r, rows) {
     ${r.oO ? `<label class="chk" style="margin-top:10px"><input type="checkbox" id="fxou"> 2.5 Üst ${F2(r.oO)} / Alt ${F2(r.oU)} oranını da eşleştir</label>` : ''}
     ${r.ahL != null ? `<label class="chk" style="margin-top:10px"><input type="checkbox" id="fxah"> Asya handikap ${fmtV('l', r.ahL)} @ ${F2(r.ahH)} / ${F2(r.ahA)} da eşleştir</label>` : ''}
     <div class="fld" style="margin-top:12px"><label>Eşleşme</label><div class="chips" id="fxtol">${[0, 0.01, 0.02, 0.05].map(t => `<span class="chip ${+T.tol === t ? 'on' : ''}" data-v="${t}">${t ? '±' + t : 'Birebir aynı'}</span>`).join('')}</div></div>
-    <label class="chk" style="margin-top:10px"><input type="checkbox" id="fxsame2" ${FXS.same ? 'checked' : ''}> Sadece ${esc(lgName(r.lg))} maçları</label>
+    ${DB.lgIdx.has(r.lg) ? `<label class="chk" style="margin-top:10px"><input type="checkbox" id="fxsame2" ${FXS.same ? 'checked' : ''}> Sadece ${esc(lgName(r.lg))} maçları</label>` : `<div class="note" style="margin-top:10px">${r.man ? 'Elle eklenen maç. ' : ''}Bu lig/kupa için geçmiş veri yok; tüm liglerdeki aynı oranlı lig maçlarıyla karşılaştırılıyor. Kupa maçları farklı oynanabilir, sonuçları buna göre oku.</div>`}
   </div>
   <div id="tres"></div>`;
   const run = () => {
     const ou = root.querySelector('#fxou')?.checked, ah = root.querySelector('#fxah')?.checked && r.ahL != null;
-    Object.assign(T, { h: String(r.oH), d: String(r.oD), a: String(r.oA), o: ou && r.oO ? String(r.oO) : '', u: ou && r.oU ? String(r.oU) : '', l: ah ? String(r.ahL) : '', x: ah && r.ahH ? String(r.ahH) : '', y: ah && r.ahA ? String(r.ahA) : '', basis: 'o', lg: FXS.same ? r.lg : '', title: `${r.h} – ${r.a}` });
+    Object.assign(T, { h: String(r.oH), d: String(r.oD), a: String(r.oA), o: ou && r.oO ? String(r.oO) : '', u: ou && r.oU ? String(r.oU) : '', l: ah ? String(r.ahL) : '', x: ah && r.ahH ? String(r.ahH) : '', y: ah && r.ahA ? String(r.ahA) : '', basis: 'o', lg: FXS.same && DB.lgIdx.has(r.lg) ? r.lg : '', title: `${r.h} – ${r.a}` });
     ls.set('T', T); runToday(false);
   };
   root.querySelector('#fxback').onclick = () => { FXSEL = null; render(); };
   root.querySelector('#fxtol').onclick = e => { const c = e.target.closest('.chip'); if (!c) return; T.tol = +c.dataset.v; root.querySelectorAll('#fxtol .chip').forEach(x => x.classList.toggle('on', x === c)); run(); };
-  root.querySelector('#fxsame2').onchange = e => { FXS.same = e.target.checked; ls.set('FXS', FXS); run(); };
+  root.querySelector('#fxsame2')?.addEventListener('change', e => { FXS.same = e.target.checked; ls.set('FXS', FXS); run(); });
   root.querySelector('#fxou')?.addEventListener('change', run);
   root.querySelector('#fxah')?.addEventListener('change', run);
   run();
