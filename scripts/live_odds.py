@@ -20,7 +20,7 @@ PER_CALL = 5
 
 # Öncelik: (kategori, turnuva adı) için anahtar kelimeler. İlk eşleşen daha önce alınır.
 PRIORITY = [
-    ("turkey", "super lig"), ("turkey", "cup"), ("turkey", "kupa"), ("turkey", "1. lig"),
+    ("turk", "super lig"), ("turk", "süper lig"), ("turk", "cup"), ("turk", "kupa"), ("turk", "1. lig"), ("turk", "1.lig"),
     ("international clubs", "champions league"), ("international clubs", "europa league"), ("international clubs", "conference league"),
     ("england", "premier league"), ("spain", "laliga"), ("spain", "la liga"), ("italy", "serie a"), ("germany", "bundesliga"),
     ("france", "ligue 1"), ("england", "fa cup"), ("england", "efl cup"), ("spain", "copa del rey"), ("germany", "dfb pokal"),
@@ -113,16 +113,34 @@ def extract(bo):
     oc = m101.get("outcomes") or {}
     for oid, k in (("101", "oH"), ("102", "oD"), ("103", "oA")):
         out[k] = price((oc.get(oid) or {}).get("players"))
-    for m in mk.values():
+    for mid, m in mk.items():
+        mlab = str(m.get("bookmakerMarketId", "")).lower()
         for o in (m.get("outcomes") or {}).values():
             for pl in (o.get("players") or {}).values():
                 pl = pl[-1] if isinstance(pl, list) and pl else pl
                 lab = str((pl or {}).get("bookmakerOutcomeId", "")).lower().replace(" ", "")
-                if lab in ("2.5/over", "over2.5", "o2.5"):
-                    out["oO"] = price(o.get("players"))
-                elif lab in ("2.5/under", "under2.5", "u2.5"):
-                    out["oU"] = price(o.get("players"))
+                if "2.5" not in lab and not ("2.5" in mlab and ("total" in mlab or "goal" in mlab)):
+                    continue
+                if any(x in lab for x in ("corner", "card", "1st", "half", "team")):
+                    continue
+                if "over" in lab or lab.startswith("o"):
+                    out.setdefault("oO", price(o.get("players")))
+                elif "under" in lab or lab.startswith("u"):
+                    out.setdefault("oU", price(o.get("players")))
     return out
+
+
+def market_sample(bo, limit=60):
+    """İnceleme için: pazar/sonuç kimlikleri ve etiketleri (oran değil)."""
+    res = []
+    for mid, m in ((bo or {}).get("markets") or {}).items():
+        for oid, o in (m.get("outcomes") or {}).items():
+            pl = next(iter((o.get("players") or {}).values()), {})
+            pl = pl[-1] if isinstance(pl, list) and pl else pl
+            res.append(f"{mid}/{oid}: {(pl or {}).get('bookmakerOutcomeId')} | {str(m.get('bookmakerMarketId', ''))[:40]}")
+            if len(res) >= limit:
+                return res
+    return res
 
 
 def main():
@@ -188,7 +206,11 @@ def main():
     if not tours:
         save(f"Turnuva listesi alınamadı ({code}): {str(j)[:200]}")
         return
-    active = [t for t in tours if (t.get("upcomingFixtures") or 0) + (t.get("futureFixtures") or 0) > 0]
+    BAD = re.compile(r"amateur|women|kadın|u1\d|u2\d|youth|reserve|premier league cup|premier league 2|futsal|esoccer|virtual|friendly", re.I)
+    active = [t for t in tours if (t.get("upcomingFixtures") or 0) + (t.get("futureFixtures") or 0) > 0
+              and not BAD.search(f"{t.get('categoryName', '')} {t.get('tournamentName', '')}")]
+    st["turkey_tournaments"] = [f"{t.get('tournamentId')}: {t.get('categoryName')} - {t.get('tournamentName')} ({t.get('upcomingFixtures')}/{t.get('futureFixtures')})"
+                                for t in tours if "turk" in (t.get("categoryName") or "").lower()][:15]
 
     def rank(t):
         c, n = (t.get("categoryName") or "").lower(), (t.get("tournamentName") or "").lower()
@@ -202,7 +224,7 @@ def main():
     tinfo = {str(t["tournamentId"]): t for t in chosen}
 
     # 4) Oranlar: 5'er turnuva
-    rows, errors = [], []
+    rows, errors, sample_done = [], [], False
     ids = list(tinfo)
     for i in range(0, len(ids), PER_CALL):
         batch = ids[i:i + PER_CALL]
@@ -217,6 +239,8 @@ def main():
             if not bo:
                 continue
             od = extract(bo)
+            if not sample_done:
+                st["market_sample"], sample_done = market_sample(bo), True
             if not (od.get("oH") and od.get("oD") and od.get("oA")):
                 continue
             t = tinfo.get(str(fx.get("tournamentId")), {})
@@ -231,6 +255,7 @@ def main():
     json.dump({"generated_at": fetched, "source": "OddsPapi", "bookmaker": BOOKMAKER,
                "tournaments": [f"{t.get('categoryName')} - {t.get('tournamentName')}" for t in chosen], "rows": rows},
               open(os.path.join(OUT, "fixtures.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+
     if errors:
         st["errors"] = errors[-5:]
     save(f"OK: {len(rows)} maç, {len(chosen)} turnuva" + (f", {len(errors)} hata" if errors else ""))
