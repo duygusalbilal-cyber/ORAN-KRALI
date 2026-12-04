@@ -526,14 +526,14 @@ function renderToday() {
   const el = $('#tres'); if (!el || !lastResult) return;
   renderResult(el);
   const R = lastResult, C = DB.cols, list = Array.from(R.idx).sort((x, y) => C.dt[y] - C.dt[x]), show = list.slice(0, 40);
-  el.insertAdjacentHTML('afterbegin', `<div class="card" style="margin-top:14px"><h3>Bu oranlarla açılmış ${NF(list.length)} maç ${list.length > show.length ? '<span class="tag">ilk 40 · tamamı aşağıda</span>' : ''}</h3>
+  el.insertAdjacentHTML('afterbegin', `<div class="card" style="margin-top:14px"><h3>Bu oranlarla ${T.basis === 'c' ? 'kapanmış' : 'açılmış'} ${NF(list.length)} maç ${list.length > show.length ? '<span class="tag">ilk 40 · tamamı aşağıda</span>' : ''}</h3>
     ${list.length ? show.map(i => { const r = res(i), hr = hres(i); return `<div class="row click" data-i="${i}" style="padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer;gap:8px;flex-wrap:nowrap">
       <div style="flex:1;min-width:0"><div style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(DB.teams[C.ht[i]])} – ${esc(DB.teams[C.at[i]])}</div>
       <div class="muted" style="font-size:11px">${dateStr(C.dt[i])} · ${esc(DB.leagues[C.lg[i]].country)} ${esc(DB.leagues[C.lg[i]].name)} · <span class="mono">${F2(C[T.basis + 'H'][i])} / ${F2(C[T.basis + 'D'][i])} / ${F2(C[T.basis + 'A'][i])}</span></div></div>
       <div style="text-align:right"><div class="mono" style="font-size:17px;font-weight:700">${r ? C.fh[i] + '-' + C.fa[i] : '–'}</div><div class="muted mono" style="font-size:10.5px">İY ${hr ? C.hh[i] + '-' + C.ha[i] : '–'}${r && hr ? ' · ' + RK[hr] + '/' + RK[r] : ''}</div></div></div>`; }).join('')
     : '<div class="empty">Geçmişte bu oranların birebir aynısıyla açılmış maç yok. Toleransı ±0.01 veya ±0.02 yapmayı dene ya da bir oranı boş bırak.</div>'}</div>`);
   el.querySelectorAll('.row[data-i]').forEach(d => d.onclick = () => matchModal(+d.dataset.i));
-  if (lastResult.title) el.insertAdjacentHTML('afterbegin', `<div class="note info" style="margin-top:14px;font-size:14px"><b>${esc(lastResult.title)}</b> maçının açılış oranlarıyla geçmişte oynanan maçlar · ${T.lg ? esc(lgName(T.lg)) : 'tüm ligler'}</div>`);
+  if (lastResult.title) el.insertAdjacentHTML('afterbegin', `<div class="note info" style="margin-top:14px;font-size:14px"><b>${esc(lastResult.title)}</b> maçının ${T.basis === 'c' ? 'oranlarıyla geçmişte KAPANIŞ oranı aynı olan' : 'açılış oranlarıyla geçmişte oynanan'} maçlar · ${T.lg ? esc(lgName(T.lg)) : 'tüm ligler'}</div>`);
 }
 /* --- Günün maçları listesi ve maç analizi --- */
 const FXS = Object.assign({ day: 'today', same: false }, ls.get('FXS', {})); let FXSEL = null;
@@ -570,6 +570,10 @@ function addFxModal(after) {
       <div class="fld"><label>Saat (TR)</label><input id="af_t" type="time" value="${hh}" style="font-family:inherit"></div></div>
     <div class="fld" style="margin-top:10px"><label>Lig</label><select class="sel" id="af_lg"><option value="">Diğer / kupa (aşağıya yaz)</option>${lgs.map(l => `<option value="${esc(l.code)}">${esc(l.country)} ${esc(l.name)}</option>`).join('')}</select>
       <input id="af_lgt" placeholder="ör. Türkiye Kupası" style="margin-top:6px;font-family:inherit"></div>
+    <div class="fld" style="margin-top:10px"><label>Girdiğin oranlar hangisi?</label><select class="sel" id="af_b">
+      <option value="c">Güncel oran / maça yakın (Flashscore) → geçmiş KAPANIŞ oranlarıyla karşılaştır</option>
+      <option value="o">Açılış oranı → geçmiş AÇILIŞ* oranlarıyla karşılaştır</option></select>
+      <div class="muted" style="font-size:11px;margin-top:4px">Kapanış verisi 2019/20'den beri var (daha az maç); açılış verisi 2002'den beri.</div></div>
     <div class="fgrid" style="grid-template-columns:repeat(3,1fr);margin-top:10px">${odd('oH', 'MS 1')}${odd('oD', 'MS X')}${odd('oA', 'MS 2')}</div>
     ${BOOK === 'b365' ? `<div class="fgrid" style="grid-template-columns:1fr 1fr;margin-top:10px">${odd('oO', '2.5 Üst (ops.)')}${odd('oU', '2.5 Alt (ops.)')}</div>` : ''}
     <button class="btn pri" id="afok" style="width:100%;margin-top:14px;padding:12px">Listeye ekle</button>
@@ -579,7 +583,7 @@ function addFxModal(after) {
   $('#af_lg').onchange = e => { $('#af_lgt').style.display = e.target.value ? 'none' : ''; };
   $('#afok').onclick = () => {
     const v = id => ($('#af_' + id)?.value || '').trim(), o = k => { const x = pf(v(k)); return x > 1 ? +x.toFixed(2) : null; };
-    const r = { id: 'm' + Date.now(), h: v('h'), a: v('a'), d: v('d'), t: v('t'), lg: v('lg') || v('lgt') || 'Diğer', oH: o('oH'), oD: o('oD'), oA: o('oA'), oO: o('oO'), oU: o('oU') };
+    const r = { id: 'm' + Date.now(), h: v('h'), a: v('a'), d: v('d'), t: v('t'), lg: v('lg') || v('lgt') || 'Diğer', basis: v('b') || 'c', oH: o('oH'), oD: o('oD'), oA: o('oA'), oO: o('oO'), oU: o('oU') };
     if (!r.h || !r.a) return alert('Takım adlarını gir.');
     if (!r.d) return alert('Tarih gir.');
     if (!(r.oH && r.oD && r.oA)) return alert('MS 1, X ve 2 oranlarının üçünü de gir (ör. 1.85).');
@@ -588,7 +592,7 @@ function addFxModal(after) {
   };
 }
 function quickStats(r, tol) {
-  const C = DB.cols, p = 'o', AH = C[p + 'H'], AD = C[p + 'D'], AA = C[p + 'A'], e = tol + 1e-4, li = FXS.same ? DB.lgIdx.get(r.lg) : null;
+  const C = DB.cols, p = r.basis || 'o', AH = C[p + 'H'], AD = C[p + 'D'], AA = C[p + 'A'], e = tol + 1e-4, li = FXS.same ? DB.lgIdx.get(r.lg) : null;
   let n = 0, H = 0, D = 0, A = 0;
   for (let i = 0; i < DB.n; i++) {
     if (!(Math.abs(AH[i] - r.oH) <= e && Math.abs(AD[i] - r.oD) <= e && Math.abs(AA[i] - r.oA) <= e)) continue;
@@ -628,7 +632,7 @@ async function vToday(root) {
       if (r.lg !== lastL) { lastL = r.lg; html += `<div class="muted" style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;margin:12px 0 6px">${esc(lgName(r.lg))}</div>`; }
       const k = rows.indexOf(r);
       html += `<div class="grp" data-k="${k}" style="margin-bottom:8px;cursor:pointer">
-        <div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><div style="min-width:0"><span class="mono muted" style="font-size:12px">${esc(r.trt)}</span> <b>${esc(r.h)} – ${esc(r.a)}</b>${r.man ? ' <span class="tag user">elle eklendi</span>' : ''}</div>${r.man ? `<button class="btn sm" data-rm="${esc(r.id)}" title="Sil">✕</button>` : ''}<span style="color:var(--acc);font-size:18px">›</span></div>
+        <div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><div style="min-width:0"><span class="mono muted" style="font-size:12px">${esc(r.trt)}</span> <b>${esc(r.h)} – ${esc(r.a)}</b>${r.man ? ` <span class="tag user">elle · ${r.basis === 'c' ? 'güncel→kapanış' : 'açılış'}</span>` : ''}</div>${r.man ? `<button class="btn sm" data-rm="${esc(r.id)}" title="Sil">✕</button>` : ''}<span style="color:var(--acc);font-size:18px">›</span></div>
         <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0">${[['1', r.oH, 'H'], ['X', r.oD, 'D'], ['2', r.oA, 'A']].map(([l, v, c]) => `<div style="text-align:center;padding:7px;border-radius:9px;background:var(--bg);border:1px solid var(--line2)"><div class="muted" style="font-size:10px">MS ${l}</div><div class="mono" style="font-size:16px;font-weight:700;color:${HEX[c]}">${F2(v)}</div></div>`).join('')}</div>
         ${r.oO || r.ahL != null ? `<div class="muted mono" style="font-size:11px;margin-bottom:6px">${r.oO ? `2.5 Üst ${F2(r.oO)} · 2.5 Alt ${F2(r.oU)}` : ''}${r.ahL != null ? ` · AH ${fmtV('l', r.ahL)} @ ${F2(r.ahH)}/${F2(r.ahA)}` : ''}</div>` : ''}
         <div class="qs" data-q="${k}" style="font-size:12px;line-height:1.7"><span class="muted">hesaplanıyor…</span></div></div>`;
@@ -650,7 +654,7 @@ function fxDetail(root, r, rows) {
   <button class="btn" id="fxback" style="margin-bottom:12px">‹ Günün maçları</button>
   <div class="card"><div class="muted" style="font-size:12px">${esc(lgName(r.lg))} · ${esc(r.trd)} ${esc(r.trt)} (TR)</div>
     <div style="font-size:20px;font-weight:700;margin:4px 0 10px">${esc(r.h)} – ${esc(r.a)}</div>
-    <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:6px">${[['1', r.oH, 'H'], ['X', r.oD, 'D'], ['2', r.oA, 'A']].map(([l, v, c]) => `<div style="text-align:center;padding:9px;border-radius:10px;background:var(--bg);border:1px solid var(--line2)"><div class="muted" style="font-size:10px">MS ${l} açılış*</div><div class="mono" style="font-size:20px;font-weight:700;color:${HEX[c]}">${F2(v)}</div></div>`).join('')}</div>
+    <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:6px">${[['1', r.oH, 'H'], ['X', r.oD, 'D'], ['2', r.oA, 'A']].map(([l, v, c]) => `<div style="text-align:center;padding:9px;border-radius:10px;background:var(--bg);border:1px solid var(--line2)"><div class="muted" style="font-size:10px">MS ${l} ${r.basis === 'c' ? 'güncel' : 'açılış*'}</div><div class="mono" style="font-size:20px;font-weight:700;color:${HEX[c]}">${F2(v)}</div></div>`).join('')}</div>
     ${r.oO ? `<label class="chk" style="margin-top:10px"><input type="checkbox" id="fxou"> 2.5 Üst ${F2(r.oO)} / Alt ${F2(r.oU)} oranını da eşleştir</label>` : ''}
     ${r.ahL != null ? `<label class="chk" style="margin-top:10px"><input type="checkbox" id="fxah"> Asya handikap ${fmtV('l', r.ahL)} @ ${F2(r.ahH)} / ${F2(r.ahA)} da eşleştir</label>` : ''}
     <div class="fld" style="margin-top:12px"><label>Eşleşme</label><div class="chips" id="fxtol">${[0, 0.01, 0.02, 0.05].map(t => `<span class="chip ${+T.tol === t ? 'on' : ''}" data-v="${t}">${t ? '±' + t : 'Birebir aynı'}</span>`).join('')}</div></div>
@@ -659,7 +663,7 @@ function fxDetail(root, r, rows) {
   <div id="tres"></div>`;
   const run = () => {
     const ou = root.querySelector('#fxou')?.checked, ah = root.querySelector('#fxah')?.checked && r.ahL != null;
-    Object.assign(T, { h: String(r.oH), d: String(r.oD), a: String(r.oA), o: ou && r.oO ? String(r.oO) : '', u: ou && r.oU ? String(r.oU) : '', l: ah ? String(r.ahL) : '', x: ah && r.ahH ? String(r.ahH) : '', y: ah && r.ahA ? String(r.ahA) : '', basis: 'o', lg: FXS.same && DB.lgIdx.has(r.lg) ? r.lg : '', title: `${r.h} – ${r.a}` });
+    Object.assign(T, { h: String(r.oH), d: String(r.oD), a: String(r.oA), o: ou && r.oO ? String(r.oO) : '', u: ou && r.oU ? String(r.oU) : '', l: ah ? String(r.ahL) : '', x: ah && r.ahH ? String(r.ahH) : '', y: ah && r.ahA ? String(r.ahA) : '', basis: r.basis || 'o', lg: FXS.same && DB.lgIdx.has(r.lg) ? r.lg : '', title: `${r.h} – ${r.a}` });
     ls.set('T', T); runToday(false);
   };
   root.querySelector('#fxback').onclick = () => { FXSEL = null; render(); };
