@@ -498,36 +498,46 @@ const TK = ['h', 'd', 'a', 'o', 'u', 'l', 'x', 'y'];
 const tfield = k => { const ah = { l: 0, x: 1, y: 2 }; return k in ah ? (T.basis === 'o' ? ['ahL', 'ahH', 'ahA'] : ['cahL', 'cahH', 'cahA'])[ah[k]] : T.basis + TF[k]; };
 const fmtV = (k, v) => k === 'l' ? (v > 0 ? '+' : '') + (+v).toFixed(2) : (+v).toFixed(2);
 /** Oran kutusuna dokununca: veritabanında (diğer seçili oranlarla birlikte) gerçekten bulunan oranları listeler */
-function openPicker(k) {
+function openPicker(k, all) {
   const C = DB.cols, field = tfield(k), tol = +T.tol || 0, eps = 1e-4, li = T.lg ? DB.lgIdx.get(T.lg) : null;
   const others = [];
   for (const kk of TK) { if (kk === k) continue; const x = pf(T[kk]), f = tfield(kk); if (okVal(f, x)) others.push([C[f], x - tol - eps, x + tol + eps]); }
-  const A = C[field], cnt = new Map();
-  outer: for (let i = 0; i < DB.n; i++) {
-    if (C.rel[i] < 1 || (li != null && C.lg[i] !== li)) continue;
-    const v = A[i]; if (!okVal(field, v)) continue;
-    for (const [a, lo, hi] of others) { const w = a[i]; if (!(w >= lo && w <= hi)) continue outer; }
-    const key = Math.round(v * 100) || 0; cnt.set(key, (cnt.get(key) || 0) + 1);
-  }
-  const vals = [...cnt.entries()].sort((a, b) => a[0] - b[0]);
-  const basisTxt = T.basis === 'o' ? 'Açılış*' : 'Kapanış';
-  $('#modalBody').innerHTML = `<h3>${TL[k]} oranı seç <span class="tag">${basisTxt}</span><button class="btn sm" id="pkx" style="margin-left:auto">✕</button></h3>
-    <div class="muted" style="font-size:12px;margin-bottom:8px">${others.length ? 'Seçtiğin diğer oranlarla <b>birlikte</b> geçmişte açılmış ' : 'Geçmişte açılmış '}${vals.length} farklı oran. Parantez: kaç maçta.</div>
-    <div class="row" style="margin-bottom:10px"><input id="pkin" class="sel" inputmode="decimal" placeholder="yaz: 1.40" style="flex:1;font-size:16px"><button class="btn pri" id="pkok">Tamam</button><button class="btn" id="pkclr">Boş bırak</button></div>
-    <div id="pkgrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;max-height:55vh;overflow:auto"></div>`;
-  const grid = $('#pkgrid');
-  const draw = q => {
-    const f = vals.filter(([v]) => !q || fmtV(k, v / 100).replace('+', '').startsWith(q.replace(',', '.').replace('+', '')));
-    grid.innerHTML = f.length ? f.map(([v, n]) => `<button class="btn sm mono" data-v="${(v / 100).toFixed(2)}" style="padding:9px 4px;${T[k] !== '' && (v / 100).toFixed(2) === (+T[k]).toFixed(2) ? 'border-color:var(--acc);background:#35d3c022' : ''}">${fmtV(k, v / 100)} <span class="muted">(${NF(n)})</span></button>`).join('') : '<div class="muted">Bu oranla eşleşen maç yok.</div>';
-    grid.querySelectorAll('[data-v]').forEach(b => b.onclick = () => choose(b.dataset.v));
+  const count = useOthers => {
+    const A = C[field], cnt = new Map();
+    outer: for (let i = 0; i < DB.n; i++) {
+      if (C.rel[i] < 1 || (li != null && C.lg[i] !== li)) continue;
+      const v = A[i]; if (!okVal(field, v)) continue;
+      if (useOthers) for (const [a, lo, hi] of others) { const w = a[i]; if (!(w >= lo && w <= hi)) continue outer; }
+      const key = Math.round(v * 100) || 0; cnt.set(key, (cnt.get(key) || 0) + 1);
+    }
+    return [...cnt.entries()].sort((a, b) => a[0] - b[0]);
   };
+  const showAll = all || !others.length;
+  const vals = count(!showAll), nAll = showAll ? vals.length : count(false).length, nFit = others.length ? (showAll ? count(true).length : vals.length) : 0;
+  const basisTxt = T.basis === 'o' ? 'Açılış' : 'Kapanış';
+  // Hızlı atlama: oran aralıkları
+  const RNG = k === 'l' ? [] : [[1, 1.5], [1.5, 2], [2, 3], [3, 5], [5, 1000]];
+  $('#modalBody').innerHTML = `<h3>${TL[k]} — dokunarak seç <span class="tag">${basisTxt}</span><button class="btn sm" id="pkx" style="margin-left:auto">✕</button></h3>
+    ${others.length ? `<div class="seg" id="pkmode" style="display:flex;margin-bottom:8px"><button data-a="0" class="${showAll ? '' : 'on'}" style="flex:1;text-align:center">Diğer seçimlerle uyumlu (${nFit})</button><button data-a="1" class="${showAll ? 'on' : ''}" style="flex:1;text-align:center">Tüm oranlar (${nAll})</button></div>` : ''}
+    ${RNG.length && vals.length > 30 ? `<div class="chips" id="pkjump" style="margin-bottom:8px">${RNG.map(([lo, hi]) => `<span class="chip" data-lo="${lo}">${hi > 100 ? lo.toFixed(2) + '+' : lo.toFixed(2) + '–' + hi.toFixed(2)}</span>`).join('')}</div>` : ''}
+    <div class="muted" style="font-size:11.5px;margin-bottom:6px">Bir orana dokun: geçmişte bu oranla ${T.basis === 'o' ? 'açılmış' : 'kapanmış'} maçlar hemen listelenir.</div>
+    <div id="pkgrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;max-height:52vh;overflow:auto;padding-bottom:4px"></div>
+    <div class="row" style="margin-top:10px;gap:6px"><button class="btn" id="pkclr" style="flex:1">Boş bırak</button>
+      <details style="flex:2"><summary class="muted" style="font-size:12px;cursor:pointer;padding:8px 0">Listede yoksa elle yaz</summary>
+        <div class="row" style="margin-top:6px"><input id="pkin" class="sel" inputmode="decimal" placeholder="1.40" style="flex:1;font-size:16px"><button class="btn pri" id="pkok">Tamam</button></div></details></div>`;
+  const grid = $('#pkgrid');
+  const sel = T[k] !== '' ? (+T[k]).toFixed(2) : null;
+  grid.innerHTML = vals.length ? vals.map(([v, n]) => { const x = (v / 100).toFixed(2); return `<button class="btn mono" data-v="${x}" style="padding:12px 4px;font-size:17px;font-weight:700;line-height:1.2;${x === sel ? 'border-color:var(--acc);background:#35d3c033' : ''}">${fmtV(k, v / 100)}<br><span class="muted" style="font-size:11px;font-weight:400">${NF(n)} maç</span></button>`; }).join('')
+    : `<div class="muted" style="grid-column:1/-1;padding:10px">${others.length ? 'Seçtiğin diğer oranlarla birlikte geçmişte maç yok. "Tüm oranlar"a geç ya da diğer oranlardan birini boş bırak.' : 'Bu oran için veri yok.'}</div>`;
   const choose = v => { T[k] = v; T.title = ''; ls.set('T', T); const inp = document.querySelector(`input[data-t="${k}"]`); if (inp) inp.value = v === '' ? '' : fmtV(k, v); $('#modal').classList.remove('on'); if (todayConds().length) runToday(false); else { lastResult = null; $('#tres').innerHTML = ''; } };
-  $('#pkin').oninput = e => draw(e.target.value.trim());
+  grid.querySelectorAll('[data-v]').forEach(b => b.onclick = () => choose(b.dataset.v));
+  $('#pkmode')?.addEventListener('click', e => { const b = e.target.closest('button'); if (b) openPicker(k, b.dataset.a === '1'); });
+  $('#pkjump')?.addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c) return; const lo = +c.dataset.lo; const t = [...grid.querySelectorAll('[data-v]')].find(b => +b.dataset.v >= lo); if (t) grid.scrollTop = t.offsetTop - grid.offsetTop; });
   $('#pkok').onclick = () => { const x = pf($('#pkin').value); if (okVal(field, x)) choose(x.toFixed(2)); };
   $('#pkclr').onclick = () => choose('');
   $('#pkx').onclick = () => $('#modal').classList.remove('on');
-  draw(''); $('#modal').classList.add('on');
-  const cur = T[k] === '' ? null : grid.querySelector(`[data-v="${(+T[k]).toFixed(2)}"]`); if (cur) cur.scrollIntoView({ block: 'center' });
+  $('#modal').classList.add('on');
+  const cur = sel ? grid.querySelector(`[data-v="${sel}"]`) : null; if (cur) grid.scrollTop = cur.offsetTop - grid.offsetTop - 80;
 }
 function todayConds() {
   const tol = +T.tol || 0, cs = [], eps = 1e-4;
