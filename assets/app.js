@@ -438,12 +438,18 @@ async function loadFixtures() {
   if (BOOK === 'b365') { try { const r = await fetch('data/live/fixtures.json', { cache: 'no-cache' }); if (r.ok) FIX.live = await r.json(); } catch {} }
   return FIX;
 }
+/** OddsPapi lig adı → football-data lig kodu (geçmiş veriyle aynı lig filtresi için) */
+const LIVE_LG = [['turk', 'super lig', 'T1'], ['england', 'premier league', 'E0'], ['england', 'championship', 'E1'], ['england', 'league one', 'E2'], ['england', 'league two', 'E3'],
+  ['scotland', 'premiership', 'SC0'], ['spain', 'laliga 2', 'SP2'], ['spain', 'laliga', 'SP1'], ['italy', 'serie b', 'I2'], ['italy', 'serie a', 'I1'],
+  ['germany', '2. bundesliga', 'D2'], ['germany', 'bundesliga', 'D1'], ['france', 'ligue 2', 'F2'], ['france', 'ligue 1', 'F1'], ['netherlands', 'eredivisie', 'N1'],
+  ['belgium', 'pro league', 'B1'], ['portugal', 'liga portugal', 'P1'], ['greece', 'super league', 'G1']];
+function liveLg(cat, tour) { const c = (cat || '').toLowerCase(), t = (tour || '').toLowerCase(); const m = LIVE_LG.find(([a, b]) => c.includes(a) && t === b); return m && DB.lgIdx.has(m[2]) ? m[2] : [cat, tour].filter(Boolean).join(' · '); }
 /** OddsPapi satırı → liste satırı (UTC → TR saati, TR'de yaz saati yok: +3) */
 function liveRows(L) {
   const fetched = Date.parse(L.generated_at || 0);
   return (L.rows || []).filter(r => r.oH && r.oD && r.oA && r.start).map(r => {
     const t = Date.parse(r.start), tr = new Date(t + 3 * 36e5).toISOString();
-    return { id: r.id, h: r.h, a: r.a, lg: [r.cat, r.tour].filter(Boolean).join(' · '), oH: r.oH, oD: r.oD, oA: r.oA, oO: r.oO, oU: r.oU, kY: r.kY, kN: r.kN, iH: r.iH, iD: r.iD, iA: r.iA, i05O: r.i05O, i05U: r.i05U, i15O: r.i15O, i15U: r.i15U,
+    return { id: r.id, h: r.h, a: r.a, lg: liveLg(r.cat, r.tour), oH: r.oH, oD: r.oD, oA: r.oA, oO: r.oO, oU: r.oU, kY: r.kY, kN: r.kN, iH: r.iH, iD: r.iD, iA: r.iA, i05O: r.i05O, i05U: r.i05U, i15O: r.i15O, i15U: r.i15U,
       trd: tr.slice(0, 10), trt: tr.slice(11, 16), live: true, fetched: L.generated_at, basis: (t - fetched) <= 12 * 36e5 ? 'c' : 'o' };
   });
 }
