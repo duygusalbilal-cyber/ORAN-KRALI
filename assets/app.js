@@ -5,17 +5,17 @@
 'use strict';
 
 /* ============================ BAHİSÇİ ============================ */
-const BOOKS = { b365: { name: 'Bet365', pfx: 'B365', base: 'data/' }, bw: { name: 'bwin', pfx: 'BW', base: 'data/books/bw/' }, bv: { name: 'BetVictor', pfx: 'BV', base: 'data/books/bv/' } };
+const BOOKS = { b365: { name: 'Bet365', pfx: 'B365', base: 'data/' }, b365r: { name: 'Bet365 Gerçek', pfx: 'B365', base: 'data/books/b365r/' }, bw: { name: 'bwin', pfx: 'BW', base: 'data/books/bw/' }, bv: { name: 'BetVictor', pfx: 'BV', base: 'data/books/bv/' } };
 const BOOK = (() => { let b = new URLSearchParams(location.search).get('b'); if (!BOOKS[b]) { try { b = localStorage.getItem('oi_book'); } catch {} } return BOOKS[b] ? b : 'b365'; })();
 const BK = BOOKS[BOOK], DBASE = BK.base;
 function setBook(b) { try { localStorage.setItem('oi_book', b); } catch {} const u = new URL(location.href); u.searchParams.set('b', b); location.href = u.toString(); }
 /** Bet365 dışındaki bahisçilerde ekrandaki "Bet365/B365" yazılarını o bahisçinin adıyla değiştirir (data-keep işaretli alanlar hariç) */
 function relabel(root) {
-  if (BOOK === 'b365' || !root) return;
+  if (BOOK === 'b365' || BOOK === 'b365r' || !root) return;
   const re = /Bet365|B365/g, w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let n; (n = w.nextNode());) { if (!re.test(n.nodeValue)) continue; re.lastIndex = 0; if (n.parentElement?.closest('[data-keep]')) continue; n.nodeValue = n.nodeValue.replace(re, m => m === 'Bet365' ? BK.name : BK.pfx); }
 }
-if (BOOK !== 'b365') { const mo = new MutationObserver(ms => { for (const m of ms) for (const nd of m.addedNodes) relabel(nd.nodeType === 1 ? nd : nd.parentElement); }); addEventListener('DOMContentLoaded', () => mo.observe(document.body, { childList: true, subtree: true })); mo.observe(document.documentElement, { childList: true, subtree: true }); }
+if (BOOK !== 'b365' && BOOK !== 'b365r') { const mo = new MutationObserver(ms => { for (const m of ms) for (const nd of m.addedNodes) relabel(nd.nodeType === 1 ? nd : nd.parentElement); }); addEventListener('DOMContentLoaded', () => mo.observe(document.body, { childList: true, subtree: true })); mo.observe(document.documentElement, { childList: true, subtree: true }); }
 
 /* ============================ ALANLAR ============================ */
 const ODDS = ['oH','oD','oA','cH','cD','cA','oO','oU','cO','cU','ahH','ahA','cahH','cahA','iH','iD','iA','kY','kN','i05O','i05U','i15O','i15U'];
@@ -435,7 +435,7 @@ async function loadFixtures() {
   if (FIX) return FIX;
   try { const r = await fetch(DBASE + 'fixtures.json', { cache: 'no-cache' }); FIX = r.ok ? await r.json() : { rows: [] }; } catch { FIX = { rows: [] }; }
   FIX.live = { rows: [] };
-  if (BOOK === 'b365') { try { const r = await fetch('data/live/fixtures.json', { cache: 'no-cache' }); if (r.ok) FIX.live = await r.json(); } catch {} }
+  if (BOOK === 'b365' || BOOK === 'b365r') { try { const r = await fetch('data/live/fixtures.json', { cache: 'no-cache' }); if (r.ok) FIX.live = await r.json(); } catch {} }
   return FIX;
 }
 /** OddsPapi lig adı → football-data lig kodu (geçmiş veriyle aynı lig filtresi için) */
@@ -644,6 +644,7 @@ async function vToday(root) {
   <div class="row" style="margin-bottom:12px">
     <div class="seg" id="fxday"><button data-v="today" class="${FXS.day === 'today' ? 'on' : ''}">Bugün (${rows.filter(r => r.trd === t0).length})</button><button data-v="tomorrow" class="${FXS.day === 'tomorrow' ? 'on' : ''}">Yarın (${rows.filter(r => r.trd === t1).length})</button><button data-v="all" class="${FXS.day === 'all' ? 'on' : ''}">Tümü (${rows.length})</button></div>
     <label class="chk"><input type="checkbox" id="fxsame" ${FXS.same ? 'checked' : ''}> Sadece aynı ligde ara</label></div>
+  ${BOOK === 'b365r' ? `<div class="note" style="margin-bottom:12px"><b>Bet365 Gerçek</b> arşivi: Ocak 2026'dan beri biten maçların OddsPapi oran geçmişinden alınan <b>gerçek açılış</b> (ilk oran) ve <b>kapanış</b> (başlamadan önceki son oran) Bet365 oranları. Skorlar football-data'dan eşleştirildi. Arşiv her gün büyür.</div>` : ''}
   <div class="note info" style="margin-bottom:12px">Her maçta <b>Bet365 açılış* oranları</b> var. Bir maça dokun: bu oranların birebir aynısıyla açılmış geçmiş maçlar ve nasıl bittikleri açılır. Kart altında hızlı özet: birebir eşleşme ve ±0.02 toleransla.
     <br><span class="muted">Lig maçları: football-data.co.uk (açılış oranı, 4 saatte bir kontrol) · son ${fx.generated_at ? esc(fx.generated_at.slice(0, 16).replace('T', ' ')) + ' UTC' : '—'}${fx.live && fx.live.generated_at ? ` · <b>güncel oran</b> etiketli maçlar ve kupalar: OddsPapi, günde bir kez · son ${esc(fx.live.generated_at.slice(0, 16).replace('T', ' '))} UTC` : ''}</span></div>
   <div id="fxl"></div>`;

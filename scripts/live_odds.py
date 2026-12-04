@@ -15,7 +15,7 @@ API = "https://api.oddspapi.io/v4"
 KEY = os.environ.get("ODDSPAPI_KEY", "").strip()
 BOOKMAKER = "bet365"
 MONTHLY_CAP = 235          # 250'lik ücretsiz kotadan güvenlik payı
-MAX_TOURNAMENTS = 20       # sabah: 4 istek x 5 turnuva
+MAX_TOURNAMENTS = 15       # sabah: 3 istek x 5 turnuva
 EVENING_MAX_CALLS = 2      # akşam: en fazla 2 istek (yaklaşan maçların kapanışa yakın oranı)
 EVENING = "--evening" in sys.argv
 PER_CALL = 5
@@ -224,7 +224,9 @@ def main():
     if not KEY:
         save("ODDSPAPI_KEY secret'ı tanımlı değil - atlandı")
         return
-    if st.get("calls_month", 0) + (3 if EVENING else 8) > MONTHLY_CAP:
+    ap = os.path.join(OUT, "archive.json")   # arşiv işinin harcadığı istekler de kotaya sayılır
+    arc_calls = (json.load(open(ap, encoding="utf-8")).get("calls", {}).get(month, 0)) if os.path.exists(ap) else 0
+    if st.get("calls_month", 0) + arc_calls + (3 if EVENING else 7) > MONTHLY_CAP:
         save("Aylık kota sınırına yaklaşıldı - bu ay için durduruldu")
         return
 

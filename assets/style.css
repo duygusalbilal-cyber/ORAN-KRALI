@@ -150,3 +150,4 @@ tr.click{cursor:pointer}
 
 .booksel button{padding:7px 13px;font-weight:600}
 @media (max-width:820px){.top{gap:8px}.booksel{order:3;width:100%;display:flex}.booksel button{flex:1;text-align:center}}
+@media (max-width:820px){.booksel button{padding:7px 4px;font-size:12px}}

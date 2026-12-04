@@ -1,0 +1,39 @@
+name: Bet365 gerçek açılış/kapanış arşivi (OddsPapi oran geçmişi)
+
+on:
+  push:
+    branches: [main]
+    paths: ["scripts/archive_odds.py", ".github/workflows/archive-odds.yml"]
+  schedule:
+    - cron: "41 */3 * * *"   # 3 saatte bir: biten maçların oran geçmişi (kotadan istek harcamaz)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: archive
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Oran geçmişini çek ve arşivi güncelle
+        env:
+          ODDSPAPI_KEY: ${{ secrets.ODDSPAPI_KEY }}
+        run: python3 scripts/archive_odds.py
+      - name: Kaydet
+        run: |
+          git config user.name "odds-data-bot"
+          git config user.email "odds-data-bot@users.noreply.github.com"
+          git add data/live/archive.json data/books/b365r
+          if git diff --cached --quiet; then echo "Değişiklik yok."; exit 0; fi
+          git commit -m "Gerçek açılış/kapanış arşivi: $(date -u +%Y-%m-%dT%H:%M)"
+          for i in 1 2 3; do git pull --rebase origin main && git push && exit 0; sleep 5; done
+          exit 1
