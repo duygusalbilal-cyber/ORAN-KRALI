@@ -208,14 +208,13 @@ def main():
     if os.path.exists(fp):
         for r in json.load(open(fp, encoding="utf-8")).get("rows", []):
             t0 = ts(r.get("start"))
-            if r.get("tid") in LEAGUE_MAP and t0 and t0 < now() - datetime.timedelta(hours=3) \
-                    and r["id"] not in arc["done"] and r["id"] not in arc["queue"]:
-                arc["queue"][r["id"]] = {"start": r["start"], "h": r["h"], "a": r["a"], "tid": r["tid"]}
+            if t0 and t0 < now() - datetime.timedelta(hours=3) and r["id"] not in arc["done"] and r["id"] not in arc["queue"]:
+                arc["queue"][r["id"]] = {"start": r["start"], "h": r["h"], "a": r["a"], "tid": r.get("tid"), "live": True}
 
     # 3) Kuyruk: oran geçmişi (kota harcamaz), zaman bütçesi kadar
     t_end = time.time() + TIME_BUDGET
     got = fail = 0
-    for fid in sorted(arc["queue"], key=lambda k: arc["queue"][k].get("start") or ""):
+    for fid in sorted(arc["queue"], key=lambda k: (0 if arc["queue"][k].get("live") else 1, arc["queue"][k].get("start") or "")):
         if time.time() > t_end:
             break
         q = arc["queue"][fid]
@@ -242,6 +241,16 @@ def main():
         del arc["queue"][fid]
     msgs.append(f"oran geçmişi: {got} maç, {fail} hata, kuyrukta {len(arc['queue'])}")
     json.dump(arc, open(ap, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+
+    # 3b) Listede takip edilen (canlı) maçlar için gerçek açılış/kapanış: sitede kartlardaki oranların yerine geçer
+    tracked = set()
+    if os.path.exists(fp):
+        tracked = {r["id"] for r in json.load(open(fp, encoding="utf-8")).get("rows", []) if r.get("id")}
+    true = {fid: {k: r.get(k) for k in ("oH", "oD", "oA", "oO", "oU", "cH", "cD", "cA", "cO", "cU")}
+            for fid, r in arc["done"].items() if fid in tracked and r.get("oH")}
+    json.dump({"generated_at": now().strftime("%Y-%m-%dT%H:%M:%SZ"), "rows": true},
+              open(os.path.join(LIVE, "true_odds.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    msgs.append(f"listedeki {len(true)} biten maçın gerçek açılış/kapanışı yazıldı")
 
     # 4) Sonuçları eşle ve "Bet365 Gerçek" veri setini yaz
     res = {code: load_results(code) for code in set(LEAGUE_MAP.values())}

@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths: ["scripts/archive_odds.py", ".github/workflows/archive-odds.yml"]
   schedule:
-    - cron: "41 */3 * * *"   # 3 saatte bir: biten maçların oran geçmişi (kotadan istek harcamaz)
+    - cron: "41 */2 * * *"   # 2 saatte bir: biten maçların gerçek açılış/kapanışı (kotadan istek harcamaz)
   workflow_dispatch:
 
 permissions:
@@ -32,7 +32,7 @@ jobs:
         run: |
           git config user.name "odds-data-bot"
           git config user.email "odds-data-bot@users.noreply.github.com"
-          git add data/live/archive.json data/books/b365r
+          git add data/live/archive.json data/live/true_odds.json data/books/b365r
           if git diff --cached --quiet; then echo "Değişiklik yok."; exit 0; fi
           git commit -m "Gerçek açılış/kapanış arşivi: $(date -u +%Y-%m-%dT%H:%M)"
           for i in 1 2 3; do git pull --rebase origin main && git push && exit 0; sleep 5; done

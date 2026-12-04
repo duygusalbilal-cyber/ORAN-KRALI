@@ -437,7 +437,12 @@ async function loadFixtures() {
   if (FIX) return FIX;
   try { const r = await fetch(DBASE + 'fixtures.json', { cache: 'no-cache' }); FIX = r.ok ? await r.json() : { rows: [] }; } catch { FIX = { rows: [] }; }
   FIX.live = { rows: [] };
-  if (BOOK === 'b365' || BOOK === 'b365r') { try { const r = await fetch('data/live/fixtures.json', { cache: 'no-cache' }); if (r.ok) FIX.live = await r.json(); } catch {} }
+  if (BOOK === 'b365' || BOOK === 'b365r') {
+    try { const r = await fetch('data/live/fixtures.json', { cache: 'no-cache' }); if (r.ok) FIX.live = await r.json(); } catch {}
+    try { const r = await fetch('data/live/true_odds.json', { cache: 'no-cache' }); if (r.ok) FIX.liveTrue = (await r.json()).rows || {}; } catch {}
+    // Biten maçlar: OddsPapi oran geçmişinden gerçek açılış ve kapanış, kartlardaki ilk/son görülen oranın yerine geçer
+    for (const r of FIX.live.rows || []) { const t = (FIX.liveTrue || {})[r.id]; if (t && t.oH) { Object.assign(r, t); r.trueOdds = true; } }
+  }
   return FIX;
 }
 /** OddsPapi lig adı → football-data lig kodu (geçmiş veriyle aynı lig filtresi için) */
@@ -452,7 +457,7 @@ function liveRows(L) {
   return (L.rows || []).filter(r => r.oH && r.oD && r.oA && r.start).map(r => {
     const t = Date.parse(r.start), tr = new Date(t + 3 * 36e5).toISOString();
     return { id: r.id, h: r.h, a: r.a, lg: liveLg(r.cat, r.tour), oH: r.oH, oD: r.oD, oA: r.oA, oO: r.oO, oU: r.oU, kY: r.kY, kN: r.kN,
-      cH: r.cH, cD: r.cD, cA: r.cA, cO: r.cO, cU: r.cU, ckY: r.ckY, ckN: r.ckN, openAt: r.openAt || L.generated_at, lastAt: r.lastAt, hist: r.hist || [], started: t <= Date.now(), iH: r.iH, iD: r.iD, iA: r.iA, i05O: r.i05O, i05U: r.i05U, i15O: r.i15O, i15U: r.i15U,
+      cH: r.cH, cD: r.cD, cA: r.cA, cO: r.cO, cU: r.cU, ckY: r.ckY, ckN: r.ckN, trueOdds: !!r.trueOdds, openAt: r.openAt || L.generated_at, lastAt: r.lastAt, hist: r.hist || [], started: t <= Date.now(), iH: r.iH, iD: r.iD, iA: r.iA, i05O: r.i05O, i05U: r.i05U, i15O: r.i15O, i15U: r.i15U,
       trd: tr.slice(0, 10), trt: tr.slice(11, 16), live: true, fetched: L.generated_at, basis: 'o' };
   });
 }
@@ -667,12 +672,12 @@ async function vToday(root) {
       if (r.lg !== lastL) { lastL = r.lg; html += `<div class="muted" style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;margin:12px 0 6px">${esc(lgName(r.lg))}</div>`; }
       const k = rows.indexOf(r);
       html += `<div class="grp" data-k="${k}" style="margin-bottom:8px;cursor:pointer">
-        <div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><div style="min-width:0"><span class="mono muted" style="font-size:12px">${esc(r.trt)}</span> <b>${esc(r.h)} – ${esc(r.a)}</b>${r.man ? ` <span class="tag user">elle · ${r.basis === 'c' ? 'güncel→kapanış' : 'açılış'}</span>` : ''}${r.live && r.started ? ` <span class="tag real">başladı</span>` : ''}</div>${r.man ? `<button class="btn sm" data-rm="${esc(r.id)}" title="Sil">✕</button>` : ''}<span style="color:var(--acc);font-size:18px">›</span></div>
-        <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0">${[['1', 'H'], ['X', 'D'], ['2', 'A']].map(([l, c]) => `<div style="text-align:center;padding:7px;border-radius:9px;background:var(--bg);border:1px solid var(--line2)"><div class="muted" style="font-size:10px">MS ${l} ${V === 'o' ? 'açılış' : (r.started ? 'kapanış' : 'son')}</div><div class="mono" style="font-size:16px;font-weight:700;color:${HEX[c]}">${F2(fxOdd(r, c, V))}</div></div>`).join('')}</div>
+        <div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><div style="min-width:0"><span class="mono muted" style="font-size:12px">${esc(r.trt)}</span> <b>${esc(r.h)} – ${esc(r.a)}</b>${r.man ? ` <span class="tag user">elle · ${r.basis === 'c' ? 'güncel→kapanış' : 'açılış'}</span>` : ''}${r.live && r.trueOdds ? ` <span class="tag real">bitti · gerçek açılış/kapanış</span>` : r.live && r.started ? ` <span class="tag real">başladı</span>` : ''}</div>${r.man ? `<button class="btn sm" data-rm="${esc(r.id)}" title="Sil">✕</button>` : ''}<span style="color:var(--acc);font-size:18px">›</span></div>
+        <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0">${[['1', 'H'], ['X', 'D'], ['2', 'A']].map(([l, c]) => `<div style="text-align:center;padding:7px;border-radius:9px;background:var(--bg);border:1px solid var(--line2)"><div class="muted" style="font-size:10px">MS ${l} ${V === 'o' ? (r.trueOdds ? 'gerçek açılış' : 'açılış') : (r.trueOdds ? 'gerçek kapanış' : r.started ? 'kapanış' : 'son')}</div><div class="mono" style="font-size:16px;font-weight:700;color:${HEX[c]}">${F2(fxOdd(r, c, V))}</div></div>`).join('')}</div>
         ${r.live && r.cH ? (() => { const mv = k => { const a = r['o' + k], b = r['c' + k]; if (!(a && b) || a === b) return ''; const pc = 100 * (b - a) / a; return `<span class="mv ${pc < 0 ? 'dn' : 'up'}">${pc < 0 ? '▼' : '▲'}${Math.abs(pc).toFixed(1)}%</span>`; };
           return V === 'o'
-            ? `<div style="font-size:11.5px;margin:-2px 0 6px"><span class="muted">${r.started ? 'Kapanış' : 'Son'} ${trTime(r.lastAt)}:</span> <span class="mono">${F2(r.cH)} ${mv('H')} / ${F2(r.cD)} ${mv('D')} / ${F2(r.cA)} ${mv('A')}</span></div>`
-            : `<div style="font-size:11.5px;margin:-2px 0 6px"><span class="muted">Açılış ${trTime(r.openAt)}:</span> <span class="mono">${F2(r.oH)} / ${F2(r.oD)} / ${F2(r.oA)}</span> <span class="muted">· son oran ${trTime(r.lastAt)}</span></div>`; })() : ''}
+            ? `<div style="font-size:11.5px;margin:-2px 0 6px"><span class="muted">${r.trueOdds ? 'Gerçek kapanış' : (r.started ? 'Kapanış ' : 'Son ') + trTime(r.lastAt)}:</span> <span class="mono">${F2(r.cH)} ${mv('H')} / ${F2(r.cD)} ${mv('D')} / ${F2(r.cA)} ${mv('A')}</span></div>`
+            : `<div style="font-size:11.5px;margin:-2px 0 6px"><span class="muted">${r.trueOdds ? 'Gerçek açılış' : 'Açılış ' + trTime(r.openAt)}:</span> <span class="mono">${F2(r.oH)} / ${F2(r.oD)} / ${F2(r.oA)}</span> ${r.trueOdds ? '' : `<span class="muted">· son oran ${trTime(r.lastAt)}</span>`}</div>`; })() : ''}
         ${r.oO || r.ahL != null ? `<div class="muted mono" style="font-size:11px;margin-bottom:6px">${fxOdd(r, 'O', V) ? `2.5 Üst ${F2(fxOdd(r, 'O', V))} · 2.5 Alt ${F2(fxOdd(r, 'U', V))}` : ''}${r.ahL != null ? ` · AH ${fmtV('l', r.ahL)} @ ${F2(r.ahH)}/${F2(r.ahA)}` : ''}</div>` : ''}
         ${r.live && (r.kY || r.iH || r.i05O) ? `<div class="muted mono" style="font-size:11px;margin-bottom:6px">${r.kY ? `KG Var ${F2(r.kY)} / Yok ${F2(r.kN)}` : ''}${r.iH ? ` · İY ${F2(r.iH)}/${F2(r.iD)}/${F2(r.iA)}` : ''}${r.i05O ? ` · İY0.5Ü ${F2(r.i05O)}` : ''}${r.i15O ? ` · İY1.5Ü ${F2(r.i15O)}` : ''}</div>` : ''}
         <div class="qs" data-q="${k}" style="font-size:12px;line-height:1.7"><span class="muted">hesaplanıyor…</span></div></div>`;
