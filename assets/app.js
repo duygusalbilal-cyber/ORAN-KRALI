@@ -443,7 +443,7 @@ function liveRows(L) {
   const fetched = Date.parse(L.generated_at || 0);
   return (L.rows || []).filter(r => r.oH && r.oD && r.oA && r.start).map(r => {
     const t = Date.parse(r.start), tr = new Date(t + 3 * 36e5).toISOString();
-    return { id: r.id, h: r.h, a: r.a, lg: [r.cat, r.tour].filter(Boolean).join(' · '), oH: r.oH, oD: r.oD, oA: r.oA, oO: r.oO, oU: r.oU,
+    return { id: r.id, h: r.h, a: r.a, lg: [r.cat, r.tour].filter(Boolean).join(' · '), oH: r.oH, oD: r.oD, oA: r.oA, oO: r.oO, oU: r.oU, kY: r.kY, kN: r.kN, iH: r.iH, iD: r.iD, iA: r.iA, i05O: r.i05O, i05U: r.i05U, i15O: r.i15O, i15U: r.i15U,
       trd: tr.slice(0, 10), trt: tr.slice(11, 16), live: true, fetched: L.generated_at, basis: (t - fetched) <= 12 * 36e5 ? 'c' : 'o' };
   });
 }
@@ -649,6 +649,7 @@ async function vToday(root) {
         <div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><div style="min-width:0"><span class="mono muted" style="font-size:12px">${esc(r.trt)}</span> <b>${esc(r.h)} – ${esc(r.a)}</b>${r.man ? ` <span class="tag user">elle · ${r.basis === 'c' ? 'güncel→kapanış' : 'açılış'}</span>` : ''}${r.live ? ` <span class="tag real">güncel oran</span>` : ''}</div>${r.man ? `<button class="btn sm" data-rm="${esc(r.id)}" title="Sil">✕</button>` : ''}<span style="color:var(--acc);font-size:18px">›</span></div>
         <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0">${[['1', r.oH, 'H'], ['X', r.oD, 'D'], ['2', r.oA, 'A']].map(([l, v, c]) => `<div style="text-align:center;padding:7px;border-radius:9px;background:var(--bg);border:1px solid var(--line2)"><div class="muted" style="font-size:10px">MS ${l}</div><div class="mono" style="font-size:16px;font-weight:700;color:${HEX[c]}">${F2(v)}</div></div>`).join('')}</div>
         ${r.oO || r.ahL != null ? `<div class="muted mono" style="font-size:11px;margin-bottom:6px">${r.oO ? `2.5 Üst ${F2(r.oO)} · 2.5 Alt ${F2(r.oU)}` : ''}${r.ahL != null ? ` · AH ${fmtV('l', r.ahL)} @ ${F2(r.ahH)}/${F2(r.ahA)}` : ''}</div>` : ''}
+        ${r.live && (r.kY || r.iH || r.i05O) ? `<div class="muted mono" style="font-size:11px;margin-bottom:6px">${r.kY ? `KG Var ${F2(r.kY)} / Yok ${F2(r.kN)}` : ''}${r.iH ? ` · İY ${F2(r.iH)}/${F2(r.iD)}/${F2(r.iA)}` : ''}${r.i05O ? ` · İY0.5Ü ${F2(r.i05O)}` : ''}${r.i15O ? ` · İY1.5Ü ${F2(r.i15O)}` : ''}</div>` : ''}
         <div class="qs" data-q="${k}" style="font-size:12px;line-height:1.7"><span class="muted">hesaplanıyor…</span></div></div>`;
     }
     el.innerHTML = html;
@@ -671,6 +672,8 @@ function fxDetail(root, r, rows) {
     <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:6px">${[['1', r.oH, 'H'], ['X', r.oD, 'D'], ['2', r.oA, 'A']].map(([l, v, c]) => `<div style="text-align:center;padding:9px;border-radius:10px;background:var(--bg);border:1px solid var(--line2)"><div class="muted" style="font-size:10px">MS ${l} <span class="mlbl">${r.basis === 'c' ? 'güncel' : 'açılış*'}</span></div><div class="mono" style="font-size:20px;font-weight:700;color:${HEX[c]}">${F2(v)}</div></div>`).join('')}</div>
     ${r.oO ? `<label class="chk" style="margin-top:10px"><input type="checkbox" id="fxou"> 2.5 Üst ${F2(r.oO)} / Alt ${F2(r.oU)} oranını da eşleştir</label>` : ''}
     ${r.ahL != null ? `<label class="chk" style="margin-top:10px"><input type="checkbox" id="fxah"> Asya handikap ${fmtV('l', r.ahL)} @ ${F2(r.ahH)} / ${F2(r.ahA)} da eşleştir</label>` : ''}
+    ${r.live && (r.kY || r.iH || r.i05O || r.i15O) ? `<div class="grid" style="grid-template-columns:repeat(2,1fr);gap:6px;margin-top:10px;font-size:12px">${[['KG Var', r.kY], ['KG Yok', r.kN], ['İY 1', r.iH], ['İY X', r.iD], ['İY 2', r.iA], ['İY 0.5 Üst', r.i05O], ['İY 0.5 Alt', r.i05U], ['İY 1.5 Üst', r.i15O], ['İY 1.5 Alt', r.i15U]].filter(x => x[1]).map(([l, v]) => `<div class="grp" style="padding:7px 10px;display:flex;justify-content:space-between"><span class="muted">${l}</span><b class="mono">${F2(v)}</b></div>`).join('')}</div>
+      <div class="muted" style="font-size:11px;margin-top:4px">KG ve İY oranları bilgi amaçlı gösterilir; geçmiş arşivde bu oranlar olmadığı için eşleştirmede kullanılamaz. Bu maçların geçmiş KG/İY <b>sonuç</b> yüzdeleri aşağıda.</div>` : ''}
     ${r.live ? `<div class="muted" style="font-size:11.5px;margin-top:8px">Oranlar ${esc((r.fetched || '').slice(0, 16).replace('T', ' '))} UTC'de alındı (OddsPapi · Bet365).</div>` : ''}
     <div class="fld" style="margin-top:12px"><label>Geçmişteki hangi oranla karşılaştırılsın?</label><div class="seg" id="fxbas"><button data-v="o" class="${(r.basis || 'o') === 'o' ? 'on' : ''}">Açılış* (2002 →)</button><button data-v="c" class="${r.basis === 'c' ? 'on' : ''}">Kapanış (2019 →)</button></div></div>
     <div class="fld" style="margin-top:12px"><label>Eşleşme</label><div class="chips" id="fxtol">${[0, 0.01, 0.02, 0.05].map(t => `<span class="chip ${+T.tol === t ? 'on' : ''}" data-v="${t}">${t ? '±' + t : 'Birebir aynı'}</span>`).join('')}</div></div>

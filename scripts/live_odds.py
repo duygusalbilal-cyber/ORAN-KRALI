@@ -105,7 +105,66 @@ def price(players):
         return None
 
 
+MK = {}  # marketId -> (alan_adı, {outcomeId: alan})
+
+
+def build_market_map(markets):
+    """/v4/markets yanıtından ihtiyacımız olan pazarları seç: MS 1X2, 2.5 Ü/A, KG, İY 1X2, İY 0.5/1.5 Ü/A."""
+    out = {}
+    for m in markets:
+        if not isinstance(m, dict) or m.get("sportId", 10) != 10:
+            continue
+        name, mtype = str(m.get("marketName", "")).lower(), str(m.get("marketType", "")).lower()
+        per, hc = str(m.get("period", "")).lower().replace(" ", ""), m.get("handicap")
+        try:
+            hc = float(hc)
+        except (TypeError, ValueError):
+            hc = None
+        oc = {}
+        for o in m.get("outcomes") or []:
+            if isinstance(o, dict):
+                oc[str(o.get("outcomeId"))] = str(o.get("outcomeName", "")).lower()
+        full = per in ("fulltime", "ft", "regulartime", "")
+        half = "1st" in per or "first" in per or per in ("1h", "ht", "halftime")
+        tgt = None
+        if mtype == "1x2" and full and ("result" in name or "1x2" in name):
+            tgt = {"1": "oH", "x": "oD", "2": "oA"}
+        elif mtype == "1x2" and half:
+            tgt = {"1": "iH", "x": "iD", "2": "iA"}
+        elif "both teams to score" in name and full:
+            tgt = {"yes": "kY", "no": "kN"}
+        elif "over under" in name or mtype == "totals":
+            if "team" in name or "corner" in name or "card" in name:
+                continue
+            if full and hc == 2.5:
+                tgt = {"over": "oO", "under": "oU"}
+            elif half and hc == 0.5:
+                tgt = {"over": "i05O", "under": "i05U"}
+            elif half and hc == 1.5:
+                tgt = {"over": "i15O", "under": "i15U"}
+        if tgt:
+            fields = {oid: tgt[n] for oid, n in oc.items() if n in tgt}
+            if fields:
+                out[str(m.get("marketId"))] = fields
+    return out
+
+
 def extract(bo):
+    if MK:
+        out = {}
+        for mid, m in ((bo or {}).get("markets") or {}).items():
+            f = MK.get(str(mid))
+            if not f:
+                continue
+            for oid, o in (m.get("outcomes") or {}).items():
+                k = f.get(str(oid))
+                if k and k not in out:
+                    out[k] = price(o.get("players"))
+        return out
+    return extract_fallback(bo)
+
+
+def extract_fallback(bo):
     """bookmakerOdds[bet365] -> {oH,oD,oA,oO,oU}"""
     out = {}
     mk = (bo or {}).get("markets") or {}
@@ -200,13 +259,25 @@ def main():
             st["participants_at"] = now().isoformat()
         st["participants_status"] = f"{code}: {len(got)} takım"
 
+    # 2b) Pazar kimlikleri (bir kez, önbellekte)
+    mcache = os.path.join(OUT, "markets.json")
+    if os.path.exists(mcache):
+        MK.update(json.load(open(mcache, encoding="utf-8")))
+    else:
+        j, code = get("markets")
+        got = build_market_map(as_list(j))
+        if got:
+            MK.update(got)
+            json.dump(got, open(mcache, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
+        st["markets_status"] = f"{code}: {len(got)} pazar eşlendi"
+
     # 3) Turnuvalar
     j, code = get("tournaments", sportId=sport)
     tours = [t for t in as_list(j) if isinstance(t, dict)]
     if not tours:
         save(f"Turnuva listesi alınamadı ({code}): {str(j)[:200]}")
         return
-    BAD = re.compile(r"amateur|women|kadın|u1\d|u2\d|youth|reserve|premier league cup|premier league 2|futsal|esoccer|virtual|friendly", re.I)
+    BAD = re.compile(r"amateur|women|kadın|u1\d|u2\d|youth|reserve|premier league cup|premier league 2|primavera|serie c|serie d|futsal|esoccer|virtual|friendly", re.I)
     active = [t for t in tours if (t.get("upcomingFixtures") or 0) + (t.get("futureFixtures") or 0) > 0
               and not BAD.search(f"{t.get('categoryName', '')} {t.get('tournamentName', '')}")]
     st["turkey_tournaments"] = [f"{t.get('tournamentId')}: {t.get('categoryName')} - {t.get('tournamentName')} ({t.get('upcomingFixtures')}/{t.get('futureFixtures')})"
@@ -249,7 +320,7 @@ def main():
             start = fx.get("startTime") or ""
             rows.append({"id": fx.get("fixtureId"), "start": start, "h": h, "a": a,
                          "cat": t.get("categoryName", ""), "tour": t.get("tournamentName", ""),
-                         **{k: od.get(k) for k in ("oH", "oD", "oA", "oO", "oU")}})
+                         **{k: od.get(k) for k in ("oH", "oD", "oA", "oO", "oU", "kY", "kN", "iH", "iD", "iA", "i05O", "i05U", "i15O", "i15U")}})
     rows.sort(key=lambda r: r["start"])
     fetched = now().strftime("%Y-%m-%dT%H:%M:%SZ")
     json.dump({"generated_at": fetched, "source": "OddsPapi", "bookmaker": BOOKMAKER,
