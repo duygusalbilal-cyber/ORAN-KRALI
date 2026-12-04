@@ -1,7 +1,7 @@
 {
  "month": "2026-12",
- "calls_month": 21,
- "last_run": "2026-12-04T12:32:13Z",
+ "calls_month": 26,
+ "last_run": "2026-12-04T12:54:00Z",
  "log": [
   {
    "at": "2026-12-04T12:24:21Z",
@@ -17,12 +17,17 @@
    "at": "2026-12-04T12:32:13Z",
    "status": "OK: 279 maç, 25 turnuva",
    "calls": 7
+  },
+  {
+   "at": "2026-12-04T12:54:00Z",
+   "status": "OK (sabah): 215 maç alındı, 0 yeni, 215 güncellendi, listede 279",
+   "calls": 5
   }
  ],
  "sportId": 10,
  "participants_at": "2026-12-04T12:24:25.429423+00:00",
  "participants_status": "200: 21965 takım",
- "status": "OK: 279 maç, 25 turnuva",
+ "status": "OK (sabah): 215 maç alındı, 0 yeni, 215 güncellendi, listede 279",
  "turkey_tournaments": [
   "52: Turkiye - Super Lig (1/198)",
   "95: Turkiye - Antalya Tournament (0/0)",
@@ -102,5 +107,107 @@
   "10236/10237: 423309438 | 10127",
   "10236/10236: 423309436 | 10127"
  ],
- "markets_status": "200: 18 pazar eşlendi"
+ "markets_status": "200: 18 pazar eşlendi",
+ "chosen": [
+  {
+   "tournamentId": 52,
+   "categoryName": "Turkiye",
+   "tournamentName": "Super Lig"
+  },
+  {
+   "tournamentId": 96,
+   "categoryName": "Turkiye",
+   "tournamentName": "Turkiye Kupasi"
+  },
+  {
+   "tournamentId": 98,
+   "categoryName": "Turkiye",
+   "tournamentName": "1. Lig"
+  },
+  {
+   "tournamentId": 463,
+   "categoryName": "International Clubs",
+   "tournamentName": "AFC Champions League Elite"
+  },
+  {
+   "tournamentId": 7,
+   "categoryName": "International Clubs",
+   "tournamentName": "UEFA Champions League"
+  },
+  {
+   "tournamentId": 668,
+   "categoryName": "International Clubs",
+   "tournamentName": "AFC Champions League Two"
+  },
+  {
+   "tournamentId": 1054,
+   "categoryName": "International Clubs",
+   "tournamentName": "CAF Champions League"
+  },
+  {
+   "tournamentId": 679,
+   "categoryName": "International Clubs",
+   "tournamentName": "UEFA Europa League"
+  },
+  {
+   "tournamentId": 34480,
+   "categoryName": "International Clubs",
+   "tournamentName": "UEFA Conference League"
+  },
+  {
+   "tournamentId": 17,
+   "categoryName": "England",
+   "tournamentName": "Premier League"
+  },
+  {
+   "tournamentId": 8,
+   "categoryName": "Spain",
+   "tournamentName": "LaLiga"
+  },
+  {
+   "tournamentId": 54,
+   "categoryName": "Spain",
+   "tournamentName": "LaLiga 2"
+  },
+  {
+   "tournamentId": 23,
+   "categoryName": "Italy",
+   "tournamentName": "Serie A"
+  },
+  {
+   "tournamentId": 35,
+   "categoryName": "Germany",
+   "tournamentName": "Bundesliga"
+  },
+  {
+   "tournamentId": 44,
+   "categoryName": "Germany",
+   "tournamentName": "2. Bundesliga"
+  },
+  {
+   "tournamentId": 34,
+   "categoryName": "France",
+   "tournamentName": "Ligue 1"
+  },
+  {
+   "tournamentId": 19,
+   "categoryName": "England",
+   "tournamentName": "FA Cup"
+  },
+  {
+   "tournamentId": 21,
+   "categoryName": "England",
+   "tournamentName": "EFL Cup"
+  },
+  {
+   "tournamentId": 217,
+   "categoryName": "Germany",
+   "tournamentName": "DFB Pokal"
+  },
+  {
+   "tournamentId": 328,
+   "categoryName": "Italy",
+   "tournamentName": "Coppa Italia"
+  }
+ ]
 }
