@@ -319,7 +319,7 @@ function bar3(st) {
 }
 function hbar(label, k, n, color, mark) {
   const p = n ? 100 * k / n : 0, [a, b] = wilson(k, n);
-  return `<div class="hb"><span>${label}</span><div class="tr"><i style="width:${p}%;background:${color}"></i>${mark != null ? `<em style="left:${mark}%" title="İma edilen"></em>` : ''}</div><span class="v">%${p.toFixed(1)}</span></div>
+  return `<div class="hb"><span>${label}</span><div class="tr"><i style="width:${p}%;background:${color}"></i>${mark != null ? `<em style="left:${mark}%" title="İma edilen"></em>` : ''}</div><span class="v" style="${color === HEX.g ? 'color:var(--down);font-weight:800' : ''}">%${p.toFixed(1)}</span></div>
     ${n ? `<div class="muted mono" style="font-size:10.5px;margin:-3px 0 6px 78px">${k}/${n} · GA ${(a * 100).toFixed(1)}–${(b * 100).toFixed(1)}</div>` : ''}`;
 }
 
@@ -643,7 +643,11 @@ function quickStats(r, tol) {
   }
   return { n, H, D, A };
 }
-const qsHtml = (q, lbl) => `<span class="muted" style="font-size:10.5px">${lbl}</span> ${q.n ? `<b class="mono">${q.n}</b> maç · <span class="mono" style="color:var(--home)">1 %${P(q.H, q.n, 0)}</span> <span class="mono" style="color:var(--draw)">X %${P(q.D, q.n, 0)}</span> <span class="mono" style="color:var(--away)">2 %${P(q.A, q.n, 0)}</span>` : '<span class="muted">eşleşme yok</span>'}`;
+/** En yüksek yüzde yeşil ve kalın */
+const GREEN = 'var(--down)';
+const hiPct = (lbl, k, n, isMax, col) => `<span class="mono" style="${isMax ? `color:${GREEN};font-weight:800;background:#2fcf7f1f;border-radius:5px;padding:0 4px` : `color:${col}`}">${lbl} %${P(k, n, 0)}</span>`;
+const qsHtml = (q, lbl) => { if (!q.n) return `<span class="muted" style="font-size:10.5px">${lbl}</span> <span class="muted">eşleşme yok</span>`; const m = Math.max(q.H, q.D, q.A);
+  return `<span class="muted" style="font-size:10.5px">${lbl}</span> <b class="mono">${q.n}</b> maç · ${hiPct('1', q.H, q.n, q.H === m, 'var(--home)')} ${hiPct('X', q.D, q.n, q.D === m, 'var(--draw)')} ${hiPct('2', q.A, q.n, q.A === m, 'var(--away)')}`; };
 
 async function vToday(root) {
   root.innerHTML = '<div class="empty">Günün maçları yükleniyor…</div>';
@@ -1008,26 +1012,28 @@ function renderResult(out) {
   ${small ? `<div class="note" style="margin-bottom:12px"><b>Küçük örneklem (${n} maç).</b> Yüzdeler bu kadar az maçta çok oynaktır; güven aralıklarına bakın veya toleransı genişletin.</div>` : ''}
   <div class="grid g6">
     ${kpi('Eşleşen maç', NF(n), `Havuz: ${NF(R.pool)} · %${P(n, R.pool, 2)}`)}
-    ${kpi('MS 1', '%' + P(st.H, st.ft), `${st.H}/${st.ft} <span class="ci">${ciTxt(st.H, st.ft)}</span>`)}
-    ${kpi('MS X', '%' + P(st.D, st.ft), `${st.D}/${st.ft} <span class="ci">${ciTxt(st.D, st.ft)}</span>`)}
-    ${kpi('MS 2', '%' + P(st.A, st.ft), `${st.A}/${st.ft} <span class="ci">${ciTxt(st.A, st.ft)}</span>`)}
+    ${(() => { const m = Math.max(st.H, st.D, st.A); const g = (k, v) => st.ft && st[k] === m ? `<span style="color:${GREEN}">${v} ▲</span>` : v; st._g = g; return ''; })()}
+    ${kpi('MS 1', st._g('H', '%' + P(st.H, st.ft)), `${st.H}/${st.ft} <span class="ci">${ciTxt(st.H, st.ft)}</span>`)}
+    ${kpi('MS X', st._g('D', '%' + P(st.D, st.ft)), `${st.D}/${st.ft} <span class="ci">${ciTxt(st.D, st.ft)}</span>`)}
+    ${kpi('MS 2', st._g('A', '%' + P(st.A, st.ft)), `${st.A}/${st.ft} <span class="ci">${ciTxt(st.A, st.ft)}</span>`)}
     ${kpi('Ort. gol', st.ft ? (st.goals / st.ft).toFixed(2) : '–', `2.5 Üst %${P(st.o25, st.ft)} · KG %${P(st.btts, st.ft)}`)}
     ${kpi('İY verisi', NF(st.ht), `İY 0.5 Üst %${P(st.h05, st.ht)} · 1.5 Üst %${P(st.h15, st.ht)}`)}
   </div>
   <div class="grid g3" style="margin-top:14px">
     <div class="card"><h3>Maç sonucu</h3>${bar3(st)}<div style="margin-top:12px">
-      ${hbar('Ev (1)', st.H, st.ft, HEX.H, ic.n ? 100 * ic.H / ic.n : io.n ? 100 * io.H / io.n : null)}
-      ${hbar('Ber. (X)', st.D, st.ft, HEX.D, ic.n ? 100 * ic.D / ic.n : io.n ? 100 * io.D / io.n : null)}
-      ${hbar('Dep. (2)', st.A, st.ft, HEX.A, ic.n ? 100 * ic.A / ic.n : io.n ? 100 * io.A / io.n : null)}</div>
+      ${hbar('Ev (1)', st.H, st.ft, st.H === Math.max(st.H, st.D, st.A) ? HEX.g : HEX.H, ic.n ? 100 * ic.H / ic.n : io.n ? 100 * io.H / io.n : null)}
+      ${hbar('Ber. (X)', st.D, st.ft, st.D === Math.max(st.H, st.D, st.A) ? HEX.g : HEX.D, ic.n ? 100 * ic.D / ic.n : io.n ? 100 * io.D / io.n : null)}
+      ${hbar('Dep. (2)', st.A, st.ft, st.A === Math.max(st.H, st.D, st.A) ? HEX.g : HEX.A, ic.n ? 100 * ic.A / ic.n : io.n ? 100 * io.A / io.n : null)}</div>
       <div class="muted" style="font-size:11px">Beyaz çizgi: oranların ima ettiği ortalama olasılık (marj arındırılmış).</div></div>
     <div class="card"><h3>Gol pazarları</h3>
-      ${hbar('2.5 Üst', st.o25, st.ft, HEX.acc)}${hbar('2.5 Alt', st.ft - st.o25, st.ft, '#3a6dff')}
-      ${hbar('KG Var', st.btts, st.ft, HEX.gold)}${hbar('KG Yok', st.ft - st.btts, st.ft, '#7d6a3a')}
-      ${hbar('İY 0.5 Ü', st.h05, st.ht, HEX.acc)}${hbar('İY 1.5 Ü', st.h15, st.ht, '#3a6dff')}</div>
+      ${(() => { const pair = (a, b, la, lb, n) => hbar(la, a, n, a >= b ? HEX.g : '#4a5568') + hbar(lb, b, n, b > a ? HEX.g : '#4a5568');
+        return pair(st.o25, st.ft - st.o25, '2.5 Üst', '2.5 Alt', st.ft) + pair(st.btts, st.ft - st.btts, 'KG Var', 'KG Yok', st.ft)
+          + pair(st.h05, st.ht - st.h05, 'İY 0.5 Ü', 'İY 0.5 A', st.ht) + pair(st.h15, st.ht - st.h15, 'İY 1.5 Ü', 'İY 1.5 A', st.ht); })()}
+      <div class="muted" style="font-size:11px">Yeşil: çiftin yüksek olanı.</div></div>
     <div class="card"><h3>İY / MS matrisi <span class="tag">${NF(st.ht)} maç</span></h3>
       <div class="matrix"><div class="h"></div><div class="h">MS 1</div><div class="h">MS X</div><div class="h">MS 2</div>
-      ${['1', 'X', '2'].map(h => `<div class="h">İY ${h}</div>${['1', 'X', '2'].map(f => { const v = st.htft[h + '/' + f] || 0; return `<div style="background:rgba(53,211,192,${(0.06 + 0.55 * v / mx).toFixed(2)})" title="${h}/${f}: ${v}"><b>${h}/${f}</b><br>%${P(v, st.ht)}<br><span class="muted">${v}</span></div>`; }).join('')}`).join('')}</div>
-      <div style="margin-top:10px">${hbar('İY 1', st.hH, st.ht, HEX.H)}${hbar('İY X', st.hD, st.ht, HEX.D)}${hbar('İY 2', st.hA, st.ht, HEX.A)}</div></div>
+      ${['1', 'X', '2'].map(h => `<div class="h">İY ${h}</div>${['1', 'X', '2'].map(f => { const v = st.htft[h + '/' + f] || 0; return `<div style="background:${v === mx && v > 0 ? '#2fcf7f40;outline:2px solid #2fcf7f' : `rgba(53,211,192,${(0.06 + 0.55 * v / mx).toFixed(2)})`}" title="${h}/${f}: ${v}"><b>${h}/${f}</b><br>%${P(v, st.ht)}<br><span class="muted">${v}</span></div>`; }).join('')}`).join('')}</div>
+      <div style="margin-top:10px">${(() => { const m = Math.max(st.hH, st.hD, st.hA); return hbar('İY 1', st.hH, st.ht, st.hH === m ? HEX.g : HEX.H) + hbar('İY X', st.hD, st.ht, st.hD === m ? HEX.g : HEX.D) + hbar('İY 2', st.hA, st.ht, st.hA === m ? HEX.g : HEX.A); })()}</div></div>
   </div>
   ${st.ah.n ? `<div class="card" style="margin-top:14px"><h3>Asya handikap · ev sahibi tarafı <span class="tag">${NF(st.ah.n)} maç · Bet365 çizgisi${st.ah.src.c ? ' (açılış* yoksa kapanış)' : ''}</span></h3>
     ${hbar('Kazandı', st.ah.W, st.ah.n, HEX.g)}${hbar('Yarım kaz.', st.ah.HW, st.ah.n, '#7be3ad')}${hbar('İade', st.ah.P, st.ah.n, '#667286')}${hbar('Yarım kay.', st.ah.HL, st.ah.n, '#f19090')}${hbar('Kaybetti', st.ah.L, st.ah.n, HEX.r)}
