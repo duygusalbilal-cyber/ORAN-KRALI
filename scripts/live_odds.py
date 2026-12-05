@@ -23,7 +23,7 @@ PER_CALL = 5
 # Öncelik: (kategori, turnuva adı) için anahtar kelimeler. İlk eşleşen daha önce alınır.
 PRIORITY = [
     ("turk", "super lig"), ("turk", "süper lig"), ("turk", "cup"), ("turk", "kupa"), ("turk", "1. lig"), ("turk", "1.lig"),
-    ("international clubs", "champions league"), ("international clubs", "europa league"), ("international clubs", "conference league"),
+    ("international clubs", "uefa champions league"), ("international clubs", "uefa europa league"), ("international clubs", "uefa conference league"),
     ("england", "premier league"), ("spain", "laliga"), ("spain", "la liga"), ("italy", "serie a"), ("germany", "bundesliga"),
     ("france", "ligue 1"), ("england", "fa cup"), ("england", "efl cup"), ("spain", "copa del rey"), ("germany", "dfb pokal"),
     ("italy", "coppa italia"), ("france", "coupe de france"), ("netherlands", "eredivisie"), ("netherlands", "knvb"),
@@ -301,7 +301,7 @@ def main():
         if not tours:
             save(f"Turnuva listesi alınamadı ({code}): {str(j)[:200]}")
             return
-        BAD = re.compile(r"amateur|women|kadın|u1\d|u2\d|youth|reserve|premier league cup|premier league 2|primavera|serie c|serie d|futsal|esoccer|virtual|friendly", re.I)
+        BAD = re.compile(r"amateur|women|kadın|u1\d|u2\d|youth|reserve|premier league cup|premier league 2|primavera|serie c|serie d|futsal|esoccer|virtual|friendly|afc |caf |concacaf|copa libertadores|copa sudamericana", re.I)
         active = [t for t in tours if (t.get("upcomingFixtures") or 0) + (t.get("futureFixtures") or 0) > 0
                   and not BAD.search(f"{t.get('categoryName', '')} {t.get('tournamentName', '')}")]
 
