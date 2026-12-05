@@ -4003,7 +4003,7 @@
   "url": "https://www.football-data.co.uk/fixtures.csv",
   "matches": 164,
   "with_odds": 164,
-  "at": "2026-12-05T01:35:48Z"
+  "at": "2026-12-05T05:15:18Z"
  },
  "book": "bw",
  "book_name": "bwin (Bet&Win)",
@@ -4025,7 +4025,7 @@
   "cA"
  ],
  "schema": 3,
- "generated_at": "2026-12-05T01:35:48Z",
+ "generated_at": "2026-12-05T05:15:18Z",
  "total_matches": 168482,
  "last_run": {
   "added": 0,
