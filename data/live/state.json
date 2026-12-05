@@ -1,7 +1,7 @@
 {
  "month": "2026-12",
- "calls_month": 40,
- "last_run": "2026-12-05T19:10:43Z",
+ "calls_month": 46,
+ "last_run": "2026-12-05T19:13:37Z",
  "log": [
   {
    "at": "2026-12-04T12:24:21Z",
@@ -42,12 +42,17 @@
    "at": "2026-12-05T19:10:43Z",
    "status": "OK (sabah): 230 maç alındı, 6 yeni, 224 güncellendi, listede 294",
    "calls": 6
+  },
+  {
+   "at": "2026-12-05T19:13:37Z",
+   "status": "OK (sabah): 241 maç alındı, 21 yeni, 220 güncellendi, listede 315",
+   "calls": 6
   }
  ],
  "sportId": 10,
  "participants_at": "2026-12-04T12:24:25.429423+00:00",
  "participants_status": "200: 21965 takım",
- "status": "OK (sabah): 230 maç alındı, 6 yeni, 224 güncellendi, listede 294",
+ "status": "OK (sabah): 241 maç alındı, 21 yeni, 220 güncellendi, listede 315",
  "turkey_tournaments": [
   "52: Turkiye - Super Lig (1/198)",
   "95: Turkiye - Antalya Tournament (0/0)",
@@ -145,24 +150,9 @@
    "tournamentName": "1. Lig"
   },
   {
-   "tournamentId": 463,
-   "categoryName": "International Clubs",
-   "tournamentName": "AFC Champions League Elite"
-  },
-  {
    "tournamentId": 7,
    "categoryName": "International Clubs",
    "tournamentName": "UEFA Champions League"
-  },
-  {
-   "tournamentId": 668,
-   "categoryName": "International Clubs",
-   "tournamentName": "AFC Champions League Two"
-  },
-  {
-   "tournamentId": 1054,
-   "categoryName": "International Clubs",
-   "tournamentName": "CAF Champions League"
   },
   {
    "tournamentId": 679,
@@ -253,6 +243,21 @@
    "tournamentId": 239,
    "categoryName": "Portugal",
    "tournamentName": "Liga Portugal 2"
+  },
+  {
+   "tournamentId": 34900,
+   "categoryName": "Portugal",
+   "tournamentName": "Liga Portugal 3"
+  },
+  {
+   "tournamentId": 18,
+   "categoryName": "England",
+   "tournamentName": "Championship"
+  },
+  {
+   "tournamentId": 9,
+   "categoryName": "Belgium",
+   "tournamentName": "Challenger Pro League"
   }
  ]
 }
