@@ -1,7 +1,7 @@
 {
  "month": "2026-12",
- "calls_month": 34,
- "last_run": "2026-12-05T15:31:11Z",
+ "calls_month": 40,
+ "last_run": "2026-12-05T19:10:43Z",
  "log": [
   {
    "at": "2026-12-04T12:24:21Z",
@@ -37,12 +37,17 @@
    "at": "2026-12-05T15:31:11Z",
    "status": "OK (akşam): 100 maç alındı, 0 yeni, 100 güncellendi, listede 288",
    "calls": 2
+  },
+  {
+   "at": "2026-12-05T19:10:43Z",
+   "status": "OK (sabah): 230 maç alındı, 6 yeni, 224 güncellendi, listede 294",
+   "calls": 6
   }
  ],
  "sportId": 10,
  "participants_at": "2026-12-04T12:24:25.429423+00:00",
  "participants_status": "200: 21965 takım",
- "status": "OK (akşam): 100 maç alındı, 0 yeni, 100 güncellendi, listede 288",
+ "status": "OK (sabah): 230 maç alındı, 6 yeni, 224 güncellendi, listede 294",
  "turkey_tournaments": [
   "52: Turkiye - Super Lig (1/198)",
   "95: Turkiye - Antalya Tournament (0/0)",
@@ -198,6 +203,56 @@
    "tournamentId": 44,
    "categoryName": "Germany",
    "tournamentName": "2. Bundesliga"
+  },
+  {
+   "tournamentId": 34,
+   "categoryName": "France",
+   "tournamentName": "Ligue 1"
+  },
+  {
+   "tournamentId": 19,
+   "categoryName": "England",
+   "tournamentName": "FA Cup"
+  },
+  {
+   "tournamentId": 21,
+   "categoryName": "England",
+   "tournamentName": "EFL Cup"
+  },
+  {
+   "tournamentId": 217,
+   "categoryName": "Germany",
+   "tournamentName": "DFB Pokal"
+  },
+  {
+   "tournamentId": 328,
+   "categoryName": "Italy",
+   "tournamentName": "Coppa Italia"
+  },
+  {
+   "tournamentId": 335,
+   "categoryName": "France",
+   "tournamentName": "Coupe de France"
+  },
+  {
+   "tournamentId": 37,
+   "categoryName": "Netherlands",
+   "tournamentName": "Eredivisie"
+  },
+  {
+   "tournamentId": 330,
+   "categoryName": "Netherlands",
+   "tournamentName": "KNVB beker"
+  },
+  {
+   "tournamentId": 238,
+   "categoryName": "Portugal",
+   "tournamentName": "Liga Portugal"
+  },
+  {
+   "tournamentId": 239,
+   "categoryName": "Portugal",
+   "tournamentName": "Liga Portugal 2"
   }
  ]
 }
