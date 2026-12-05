@@ -329,17 +329,17 @@
    "sha": "dcb05f5f5f"
   },
   "E1": {
-   "matches": 364,
+   "matches": 373,
    "first": "2026-01-16",
-   "last": "2026-11-28",
+   "last": "2026-11-29",
    "coverage": {
-    "n": 364,
+    "n": 373,
     "pre1x2": 100.0,
     "close1x2": 100.0,
     "ht": 100.0,
     "ft": 100.0,
-    "ou": 72.0,
-    "closeOU": 72.0
+    "ou": 72.7,
+    "closeOU": 72.7
    },
    "seasons": {
     "2025/26": {
@@ -348,17 +348,17 @@
      "close1x2": 100.0,
      "ht": 100.0,
      "ft": 100.0,
-     "ou": 72.0,
-     "closeOU": 72.0
+     "ou": 72.7,
+     "closeOU": 72.7
     },
     "2026/27": {
-     "n": 207,
+     "n": 216,
      "pre1x2": 100.0,
      "close1x2": 100.0,
      "ht": 100.0,
      "ft": 100.0,
-     "ou": 72.0,
-     "closeOU": 72.0
+     "ou": 72.7,
+     "closeOU": 72.7
     }
    },
    "country": "İngiltere",
@@ -366,8 +366,8 @@
    "source": "OddsPapi oran geçmişi + football-data sonuçları",
    "source_url": "https://oddspapi.io",
    "type": "main",
-   "bytes": 39714,
-   "sha": "7090a3e962"
+   "bytes": 40695,
+   "sha": "ebf235db32"
   }
  },
  "book": "b365r",
@@ -394,14 +394,14 @@
   "cU"
  ],
  "schema": 3,
- "generated_at": "2026-12-05T20:11:54Z",
- "total_matches": 2160,
+ "generated_at": "2026-12-05T21:32:22Z",
+ "total_matches": 2169,
  "last_run": {
-  "added": 413,
+  "added": 28,
   "dup": 0,
   "files": 9,
-  "skipped_no_b365": 340,
-  "queue": 52
+  "skipped_no_b365": 356,
+  "queue": 32
  },
  "field_notes": {
   "oH/oD/oA": "Bet365 GERÇEK açılış: OddsPapi oran geçmişindeki ilk oran.",
