@@ -353,13 +353,13 @@
   "cU"
  ],
  "schema": 3,
- "generated_at": "2026-12-05T11:31:29Z",
+ "generated_at": "2026-12-05T13:46:59Z",
  "total_matches": 1796,
  "last_run": {
-  "added": 0,
+  "added": 1,
   "dup": 0,
   "files": 8,
-  "skipped_no_b365": 297,
+  "skipped_no_b365": 298,
   "queue": 0
  },
  "field_notes": {
