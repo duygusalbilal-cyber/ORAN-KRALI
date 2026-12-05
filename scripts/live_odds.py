@@ -15,8 +15,8 @@ API = "https://api.oddspapi.io/v4"
 KEY = os.environ.get("ODDSPAPI_KEY", "").strip()
 BOOKMAKER = "bet365"
 MONTHLY_CAP = 235          # 250'lik ücretsiz kotadan güvenlik payı
-MAX_TOURNAMENTS = 15       # sabah: 3 istek x 5 turnuva
-EVENING_MAX_CALLS = 2      # akşam: en fazla 2 istek (yaklaşan maçların kapanışa yakın oranı)
+MAX_TOURNAMENTS = 25       # sabah: 5 istek x 5 turnuva
+EVENING_MAX_CALLS = 1      # akşam: 1 istek (en yakın 5 turnuvanın kapanışa yakın oranı)
 EVENING = "--evening" in sys.argv
 PER_CALL = 5
 
