@@ -22,8 +22,8 @@ BACKFILL_FROM = "2026-01-01T00:00:00Z"
 TIME_BUDGET = 50 * 60       # bir çalıştırmada en fazla 50 dk oran geçmişi çek
 HIST_SLEEP = 5.3            # uç nokta kuralı: 5 sn
 # OddsPapi turnuvası -> football-data lig kodu (sonuçlar buradan)
-LEAGUE_MAP = {"52": "T1", "17": "E0", "8": "SP1", "54": "SP2", "23": "I1", "35": "D1", "44": "D2", "34": "F1"}
-NAMES = {"T1": ("Türkiye", "Süper Lig"), "E0": ("İngiltere", "Premier League"), "SP1": ("İspanya", "La Liga"),
+LEAGUE_MAP = {"7": "CL", "18": "E1", "52": "T1", "17": "E0", "8": "SP1", "54": "SP2", "23": "I1", "35": "D1", "44": "D2", "34": "F1"}
+NAMES = {"CL": ("Avrupa", "UEFA Şampiyonlar Ligi"), "E1": ("İngiltere", "Championship"), "T1": ("Türkiye", "Süper Lig"), "E0": ("İngiltere", "Premier League"), "SP1": ("İspanya", "La Liga"),
          "SP2": ("İspanya", "Segunda"), "I1": ("İtalya", "Serie A"), "D1": ("Almanya", "Bundesliga"),
          "D2": ("Almanya", "2. Bundesliga"), "F1": ("Fransa", "Ligue 1"), "N1": ("Hollanda", "Eredivisie")}
 COLS = ["d", "t", "s", "h", "a", "fh", "fa", "hh", "ha", "oH", "oD", "oA", "cH", "cD", "cA", "oO", "oU", "cO", "cU"]
@@ -132,7 +132,41 @@ def same_team(a, b):
     return hit >= max(1, len(short) - (1 if len(short) >= 3 else 0))
 
 
+FDO_KEY = os.environ.get("FOOTBALL_DATA_ORG_KEY", "").strip()
+
+
+def load_results_fdo(comp="CL"):
+    """football-data.org (ücretsiz plan) - Şampiyonlar Ligi skorları. Anahtar yoksa boş döner."""
+    import urllib.request
+    by = {}
+    if not FDO_KEY:
+        return by
+    for season in (now().year - 1, now().year):
+        try:
+            req = urllib.request.Request(f"https://api.football-data.org/v4/competitions/{comp}/matches?season={season}&status=FINISHED",
+                                         headers={"X-Auth-Token": FDO_KEY, "User-Agent": "oran-krali/1.0"})
+            with urllib.request.urlopen(req, timeout=60) as r:
+                j = json.loads(r.read())
+        except Exception as e:
+            print("football-data.org hata:", str(e).replace(FDO_KEY, "***")[:120])
+            continue
+        for m in j.get("matches", []):
+            sc = m.get("score") or {}
+            ft, ht = sc.get("fullTime") or {}, sc.get("halfTime") or {}
+            if ft.get("home") is None:
+                continue
+            d = (m.get("utcDate") or "")[:10]
+            ht_, at_ = m.get("homeTeam") or {}, m.get("awayTeam") or {}
+            by.setdefault(d, []).append({"d": d, "h": ht_.get("name") or ht_.get("shortName"), "a": at_.get("name") or at_.get("shortName"),
+                                         "h2": ht_.get("shortName") or "", "a2": at_.get("shortName") or "",
+                                         "fh": ft.get("home"), "fa": ft.get("away"), "hh": ht.get("home"), "ha": ht.get("away")})
+        time.sleep(7)  # ücretsiz plan: dakikada 10 istek
+    return by
+
+
 def load_results(code):
+    if code == "CL":
+        return load_results_fdo("CL")
     p = os.path.join(ROOT, "data", "leagues", f"{code}.json")
     if not os.path.exists(p):
         return {}
@@ -153,7 +187,8 @@ def find_result(rec, res_by_date):
     for dd in (0, -1, 1):
         d = (st + datetime.timedelta(days=dd)).strftime("%Y-%m-%d")
         for r in res_by_date.get(d, []):
-            if same_team(rec["h"], r["h"]) and same_team(rec["a"], r["a"]):
+            if (same_team(rec["h"], r["h"]) or (r.get("h2") and same_team(rec["h"], r["h2"]))) and \
+                    (same_team(rec["a"], r["a"]) or (r.get("a2") and same_team(rec["a"], r["a2"]))):
                 return r
     return None
 
@@ -186,6 +221,8 @@ def main():
 
     # 1) Geriye dönük: eşlenen liglerin biten maçları (lig başına 1 istek, bir kez)
     for tid, code in LEAGUE_MAP.items():
+        if code == "CL" and not FDO_KEY:
+            continue  # skor kaynağı yokken CL maçlarını kuyruğa alma
         if tid in arc["backfilled"] or used() + 10 > L.MONTHLY_CAP:
             continue
         L.calls = 0

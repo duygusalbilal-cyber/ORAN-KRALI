@@ -27,6 +27,7 @@ jobs:
       - name: Oran geçmişini çek ve arşivi güncelle
         env:
           ODDSPAPI_KEY: ${{ secrets.ODDSPAPI_KEY }}
+          FOOTBALL_DATA_ORG_KEY: ${{ secrets.FOOTBALL_DATA_ORG_KEY }}
         run: python3 scripts/archive_odds.py
       - name: Kaydet
         run: |
