@@ -1,13 +1,13 @@
 {
  "leagues": {
   "E0": {
-   "matches": 7730,
+   "matches": 7740,
    "first": "2005-08-13",
-   "last": "2026-12-03",
+   "last": "2026-12-06",
    "coverage": {
-    "n": 7730,
+    "n": 7740,
     "pre1x2": 100.0,
-    "close1x2": 31.0,
+    "close1x2": 31.1,
     "ht": 100.0,
     "ft": 100.0
    },
@@ -153,15 +153,15 @@
      "ft": 100.0
     },
     "2026/27": {
-     "n": 130,
+     "n": 140,
      "pre1x2": 100.0,
-     "close1x2": 97.7,
+     "close1x2": 97.9,
      "ht": 100.0,
      "ft": 100.0
     }
    },
-   "bytes": 690109,
-   "sha": "a296ea8e4b",
+   "bytes": 691008,
+   "sha": "5afaff7167",
    "country": "İngiltere",
    "name": "Premier League",
    "source": "football-data.co.uk",
@@ -169,13 +169,13 @@
    "type": "main"
   },
   "E1": {
-   "matches": 11255,
+   "matches": 11267,
    "first": "2005-08-06",
-   "last": "2026-11-29",
+   "last": "2026-12-06",
    "coverage": {
-    "n": 11255,
+    "n": 11267,
     "pre1x2": 100.0,
-    "close1x2": 31.3,
+    "close1x2": 31.4,
     "ht": 100.0,
     "ft": 100.0
    },
@@ -321,15 +321,15 @@
      "ft": 100.0
     },
     "2026/27": {
-     "n": 216,
-     "pre1x2": 97.7,
-     "close1x2": 99.5,
+     "n": 228,
+     "pre1x2": 97.8,
+     "close1x2": 99.6,
      "ht": 100.0,
      "ft": 100.0
     }
    },
-   "bytes": 1002333,
-   "sha": "14c06fcc51",
+   "bytes": 1003398,
+   "sha": "0fe775a4e0",
    "country": "İngiltere",
    "name": "Championship",
    "source": "football-data.co.uk",
@@ -337,11 +337,11 @@
    "type": "main"
   },
   "E2": {
-   "matches": 11088,
+   "matches": 11089,
    "first": "2005-08-06",
-   "last": "2026-12-01",
+   "last": "2026-12-05",
    "coverage": {
-    "n": 11088,
+    "n": 11089,
     "pre1x2": 100.0,
     "close1x2": 30.2,
     "ht": 100.0,
@@ -489,15 +489,15 @@
      "ft": 100.0
     },
     "2026/27": {
-     "n": 203,
+     "n": 204,
      "pre1x2": 100.0,
      "close1x2": 99.5,
      "ht": 100.0,
      "ft": 100.0
     }
    },
-   "bytes": 1004003,
-   "sha": "884e3fe2eb",
+   "bytes": 1004092,
+   "sha": "62a40d3c5d",
    "country": "İngiltere",
    "name": "League One",
    "source": "football-data.co.uk",
@@ -505,13 +505,13 @@
    "type": "main"
   },
   "E3": {
-   "matches": 11137,
+   "matches": 11139,
    "first": "2005-08-06",
-   "last": "2026-12-01",
+   "last": "2026-12-05",
    "coverage": {
-    "n": 11137,
+    "n": 11139,
     "pre1x2": 99.9,
-    "close1x2": 30.5,
+    "close1x2": 30.6,
     "ht": 100.0,
     "ft": 100.0
    },
@@ -657,15 +657,15 @@
      "ft": 100.0
     },
     "2026/27": {
-     "n": 211,
+     "n": 213,
      "pre1x2": 98.6,
      "close1x2": 100.0,
      "ht": 100.0,
      "ft": 100.0
     }
    },
-   "bytes": 1003207,
-   "sha": "9f69a4352c",
+   "bytes": 1003386,
+   "sha": "2ee3fa603c",
    "country": "İngiltere",
    "name": "League Two",
    "source": "football-data.co.uk",
@@ -673,13 +673,13 @@
    "type": "main"
   },
   "EC": {
-   "matches": 10858,
+   "matches": 10866,
    "first": "2005-08-13",
-   "last": "2026-11-28",
+   "last": "2026-12-05",
    "coverage": {
-    "n": 10858,
+    "n": 10866,
     "pre1x2": 99.6,
-    "close1x2": 30.6,
+    "close1x2": 30.7,
     "ht": 100.0,
     "ft": 100.0
    },
@@ -825,15 +825,15 @@
      "ft": 100.0
     },
     "2026/27": {
-     "n": 235,
+     "n": 243,
      "pre1x2": 100.0,
      "close1x2": 100.0,
      "ht": 100.0,
      "ft": 100.0
     }
    },
-   "bytes": 983855,
-   "sha": "1c9a07bc4d",
+   "bytes": 984588,
+   "sha": "cbeafd81a9",
    "country": "İngiltere",
    "name": "Conference",
    "source": "football-data.co.uk",
@@ -841,13 +841,13 @@
    "type": "main"
   },
   "SC0": {
-   "matches": 4604,
+   "matches": 4610,
    "first": "2005-07-30",
-   "last": "2026-12-02",
+   "last": "2026-12-07",
    "coverage": {
-    "n": 4604,
+    "n": 4610,
     "pre1x2": 99.7,
-    "close1x2": 30.6,
+    "close1x2": 30.7,
     "ht": 100.0,
     "ft": 100.0
    },
@@ -993,15 +993,15 @@
      "ft": 100.0
     },
     "2026/27": {
-     "n": 95,
+     "n": 101,
      "pre1x2": 100.0,
-     "close1x2": 97.9,
+     "close1x2": 98.0,
      "ht": 100.0,
      "ft": 100.0
     }
    },
-   "bytes": 415510,
-   "sha": "6b50d85aa0",
+   "bytes": 416053,
+   "sha": "ad5fba55e6",
    "country": "İskoçya",
    "name": "Premiership",
    "source": "football-data.co.uk",
@@ -1009,13 +1009,13 @@
    "type": "main"
   },
   "SC1": {
-   "matches": 3584,
+   "matches": 3589,
    "first": "2005-08-06",
-   "last": "2026-12-01",
+   "last": "2026-12-05",
    "coverage": {
-    "n": 3584,
+    "n": 3589,
     "pre1x2": 100.0,
-    "close1x2": 29.7,
+    "close1x2": 29.8,
     "ht": 100.0,
     "ft": 100.0
    },
@@ -1161,15 +1161,15 @@
      "ft": 100.0
     },
     "2026/27": {
-     "n": 78,
+     "n": 83,
      "pre1x2": 100.0,
      "close1x2": 100.0,
      "ht": 100.0,
      "ft": 100.0
     }
    },
-   "bytes": 321079,
-   "sha": "b4c585cef7",
+   "bytes": 321532,
+   "sha": "11eb770dfc",
    "country": "İskoçya",
    "name": "Championship",
    "source": "football-data.co.uk",
@@ -1177,13 +1177,13 @@
    "type": "main"
   },
   "SC2": {
-   "matches": 3555,
+   "matches": 3560,
    "first": "2005-08-06",
-   "last": "2026-11-21",
+   "last": "2026-12-05",
    "coverage": {
-    "n": 3555,
+    "n": 3560,
     "pre1x2": 99.8,
-    "close1x2": 29.1,
+    "close1x2": 29.2,
     "ht": 100.0,
     "ft": 100.0
    },
@@ -1329,15 +1329,15 @@
      "ft": 100.0
     },
     "2026/27": {
-     "n": 79,
+     "n": 84,
      "pre1x2": 100.0,
      "close1x2": 100.0,
      "ht": 100.0,
      "ft": 100.0
     }
    },
-   "bytes": 317998,
-   "sha": "a635a03b0c",
+   "bytes": 318461,
+   "sha": "6d00b91c53",
    "country": "İskoçya",
    "name": "League One",
    "source": "football-data.co.uk",
@@ -1345,13 +1345,13 @@
    "type": "main"
   },
   "SC3": {
-   "matches": 3551,
+   "matches": 3556,
    "first": "2005-08-06",
-   "last": "2026-11-21",
+   "last": "2026-12-05",
    "coverage": {
-    "n": 3551,
+    "n": 3556,
     "pre1x2": 99.7,
-    "close1x2": 29.2,
+    "close1x2": 29.3,
     "ht": 100.0,
     "ft": 100.0
    },
@@ -1497,15 +1497,15 @@
      "ft": 100.0
     },
     "2026/27": {
-     "n": 74,
+     "n": 79,
      "pre1x2": 100.0,
      "close1x2": 100.0,
      "ht": 100.0,
      "ft": 100.0
     }
    },
-   "bytes": 322376,
-   "sha": "34df6f3993",
+   "bytes": 322830,
+   "sha": "039f9a4ed2",
    "country": "İskoçya",
    "name": "League Two",
    "source": "football-data.co.uk",
@@ -1513,13 +1513,13 @@
    "type": "main"
   },
   "D1": {
-   "matches": 6218,
+   "matches": 6227,
    "first": "2005-08-05",
-   "last": "2026-11-29",
+   "last": "2026-12-06",
    "coverage": {
-    "n": 6218,
+    "n": 6227,
     "pre1x2": 100.0,
-    "close1x2": 31.0,
+    "close1x2": 31.1,
     "ht": 100.0,
     "ft": 100.0
    },
@@ -1665,15 +1665,15 @@
      "ft": 100.0
     },
     "2026/27": {
-     "n": 99,
+     "n": 108,
      "pre1x2": 100.0,
-     "close1x2": 98.0,
+     "close1x2": 98.1,
      "ht": 100.0,
      "ft": 100.0
     }
    },
-   "bytes": 565791,
-   "sha": "67ca4028be",
+   "bytes": 566622,
+   "sha": "2cfae0febd",
    "country": "Almanya",
    "name": "Bundesliga",
    "source": "football-data.co.uk",
@@ -1681,13 +1681,13 @@
    "type": "main"
   },
   "D2": {
-   "matches": 6215,
+   "matches": 6224,
    "first": "2005-08-06",
-   "last": "2026-11-29",
+   "last": "2026-12-06",
    "coverage": {
-    "n": 6215,
+    "n": 6224,
     "pre1x2": 99.8,
-    "close1x2": 31.3,
+    "close1x2": 31.4,
     "ht": 100.0,
     "ft": 100.0
    },
@@ -1833,15 +1833,15 @@
      "ft": 100.0
     },
     "2026/27": {
-     "n": 114,
+     "n": 123,
      "pre1x2": 100.0,
      "close1x2": 100.0,
      "ht": 100.0,
      "ft": 100.0
     }
    },
-   "bytes": 573808,
-   "sha": "05148e4075",
+   "bytes": 574628,
+   "sha": "868a9c846c",
    "country": "Almanya",
    "name": "2. Bundesliga",
    "source": "football-data.co.uk",
@@ -1849,13 +1849,13 @@
    "type": "main"
   },
   "I1": {
-   "matches": 7668,
+   "matches": 7678,
    "first": "2005-08-27",
-   "last": "2026-11-30",
+   "last": "2026-12-07",
    "coverage": {
-    "n": 7668,
+    "n": 7678,
     "pre1x2": 99.9,
-    "close1x2": 31.3,
+    "close1x2": 31.4,
     "ht": 100.0,
     "ft": 100.0
    },
@@ -2001,15 +2001,15 @@
      "ft": 100.0
     },
     "2026/27": {
-     "n": 130,
+     "n": 140,
      "pre1x2": 100.0,
-     "close1x2": 99.2,
+     "close1x2": 99.3,
      "ht": 100.0,
      "ft": 100.0
     }
    },
-   "bytes": 655252,
-   "sha": "e750c301c4",
+   "bytes": 656109,
+   "sha": "44a352df93",
    "country": "İtalya",
    "name": "Serie A",
    "source": "football-data.co.uk",
@@ -2017,13 +2017,13 @@
    "type": "main"
   },
   "I2": {
-   "matches": 8557,
+   "matches": 8567,
    "first": "2005-08-26",
-   "last": "2026-11-30",
+   "last": "2026-12-06",
    "coverage": {
-    "n": 8557,
+    "n": 8567,
     "pre1x2": 99.8,
-    "close1x2": 28.1,
+    "close1x2": 28.2,
     "ht": 100.0,
     "ft": 100.0
    },
@@ -2169,15 +2169,15 @@
      "ft": 100.0
     },
     "2026/27": {
-     "n": 140,
+     "n": 150,
      "pre1x2": 100.0,
      "close1x2": 100.0,
      "ht": 100.0,
      "ft": 100.0
     }
    },
-   "bytes": 743161,
-   "sha": "a4a21223fc",
+   "bytes": 744048,
+   "sha": "4a7e75334b",
    "country": "İtalya",
    "name": "Serie B",
    "source": "football-data.co.uk",
@@ -2185,13 +2185,13 @@
    "type": "main"
   },
   "SP1": {
-   "matches": 7736,
+   "matches": 7746,
    "first": "2005-08-27",
-   "last": "2026-12-02",
+   "last": "2026-12-07",
    "coverage": {
-    "n": 7736,
+    "n": 7746,
     "pre1x2": 100.0,
-    "close1x2": 31.2,
+    "close1x2": 31.3,
     "ht": 100.0,
     "ft": 100.0
    },
@@ -2337,15 +2337,15 @@
      "ft": 100.0
     },
     "2026/27": {
-     "n": 141,
+     "n": 151,
      "pre1x2": 100.0,
      "close1x2": 100.0,
      "ht": 100.0,
      "ft": 100.0
     }
    },
-   "bytes": 680563,
-   "sha": "b82307ce4b",
+   "bytes": 681453,
+   "sha": "b3bacdf978",
    "country": "İspanya",
    "name": "La Liga",
    "source": "football-data.co.uk",
@@ -2353,13 +2353,13 @@
    "type": "main"
   },
   "SP2": {
-   "matches": 9341,
+   "matches": 9352,
    "first": "2005-08-27",
-   "last": "2026-11-30",
+   "last": "2026-12-07",
    "coverage": {
-    "n": 9341,
+    "n": 9352,
     "pre1x2": 99.7,
-    "close1x2": 31.3,
+    "close1x2": 31.4,
     "ht": 100.0,
     "ft": 100.0
    },
@@ -2505,15 +2505,15 @@
      "ft": 100.0
     },
     "2026/27": {
-     "n": 173,
-     "pre1x2": 99.4,
-     "close1x2": 99.4,
+     "n": 184,
+     "pre1x2": 99.5,
+     "close1x2": 99.5,
      "ht": 100.0,
      "ft": 100.0
     }
    },
-   "bytes": 821627,
-   "sha": "c0014c912d",
+   "bytes": 822589,
+   "sha": "bbc1e51835",
    "country": "İspanya",
    "name": "Segunda",
    "source": "football-data.co.uk",
@@ -2521,13 +2521,13 @@
    "type": "main"
   },
   "F1": {
-   "matches": 7451,
+   "matches": 7460,
    "first": "2005-07-29",
-   "last": "2026-11-29",
+   "last": "2026-12-06",
    "coverage": {
-    "n": 7451,
+    "n": 7460,
     "pre1x2": 100.0,
-    "close1x2": 28.6,
+    "close1x2": 28.7,
     "ht": 100.0,
     "ft": 100.0
    },
@@ -2673,15 +2673,15 @@
      "ft": 100.0
     },
     "2026/27": {
-     "n": 108,
+     "n": 117,
      "pre1x2": 100.0,
      "close1x2": 99.1,
      "ht": 100.0,
      "ft": 100.0
     }
    },
-   "bytes": 640921,
-   "sha": "afc4f6f39c",
+   "bytes": 641696,
+   "sha": "6d0978cbd4",
    "country": "Fransa",
    "name": "Ligue 1",
    "source": "football-data.co.uk",
@@ -2689,13 +2689,13 @@
    "type": "main"
   },
   "F2": {
-   "matches": 7515,
+   "matches": 7524,
    "first": "2005-07-29",
-   "last": "2026-11-23",
+   "last": "2026-12-07",
    "coverage": {
-    "n": 7515,
+    "n": 7524,
     "pre1x2": 99.0,
-    "close1x2": 29.5,
+    "close1x2": 29.6,
     "ht": 99.9,
     "ft": 100.0
    },
@@ -2841,15 +2841,15 @@
      "ft": 99.7
     },
     "2026/27": {
-     "n": 117,
-     "pre1x2": 99.1,
+     "n": 126,
+     "pre1x2": 99.2,
      "close1x2": 100.0,
      "ht": 100.0,
      "ft": 100.0
     }
    },
-   "bytes": 647589,
-   "sha": "8a2809fbe5",
+   "bytes": 648368,
+   "sha": "f900c2e3a9",
    "country": "Fransa",
    "name": "Ligue 2",
    "source": "football-data.co.uk",
@@ -2857,13 +2857,13 @@
    "type": "main"
   },
   "N1": {
-   "matches": 6153,
+   "matches": 6161,
    "first": "2005-08-12",
-   "last": "2026-11-29",
+   "last": "2026-12-06",
    "coverage": {
-    "n": 6153,
+    "n": 6161,
     "pre1x2": 99.7,
-    "close1x2": 30.6,
+    "close1x2": 30.7,
     "ht": 100.0,
     "ft": 100.0
    },
@@ -3009,15 +3009,15 @@
      "ft": 100.0
     },
     "2026/27": {
-     "n": 126,
+     "n": 134,
      "pre1x2": 100.0,
      "close1x2": 100.0,
      "ht": 100.0,
      "ft": 100.0
     }
    },
-   "bytes": 550861,
-   "sha": "a40f7626e8",
+   "bytes": 551593,
+   "sha": "ca71ec8e01",
    "country": "Hollanda",
    "name": "Eredivisie",
    "source": "football-data.co.uk",
@@ -3193,13 +3193,13 @@
    "type": "main"
   },
   "P1": {
-   "matches": 5678,
+   "matches": 5687,
    "first": "2005-08-19",
-   "last": "2026-11-30",
+   "last": "2026-12-07",
    "coverage": {
-    "n": 5678,
+    "n": 5687,
     "pre1x2": 99.6,
-    "close1x2": 34.1,
+    "close1x2": 34.2,
     "ht": 100.0,
     "ft": 100.0
    },
@@ -3345,15 +3345,15 @@
      "ft": 100.0
     },
     "2026/27": {
-     "n": 107,
+     "n": 116,
      "pre1x2": 100.0,
      "close1x2": 100.0,
      "ht": 100.0,
      "ft": 100.0
     }
    },
-   "bytes": 505854,
-   "sha": "8bc1e5fa12",
+   "bytes": 506668,
+   "sha": "daf2224dbc",
    "country": "Portekiz",
    "name": "Primeira Liga",
    "source": "football-data.co.uk",
@@ -3361,13 +3361,13 @@
    "type": "main"
   },
   "T1": {
-   "matches": 6418,
+   "matches": 6427,
    "first": "2005-08-05",
-   "last": "2026-11-30",
+   "last": "2026-12-07",
    "coverage": {
-    "n": 6418,
+    "n": 6427,
     "pre1x2": 99.5,
-    "close1x2": 34.5,
+    "close1x2": 34.6,
     "ht": 99.9,
     "ft": 100.0
    },
@@ -3513,15 +3513,15 @@
      "ft": 100.0
     },
     "2026/27": {
-     "n": 117,
+     "n": 126,
      "pre1x2": 100.0,
-     "close1x2": 99.1,
+     "close1x2": 99.2,
      "ht": 100.0,
      "ft": 100.0
     }
    },
-   "bytes": 599727,
-   "sha": "a2c7323fa1",
+   "bytes": 600554,
+   "sha": "622a027927",
    "country": "Türkiye",
    "name": "Süper Lig",
    "source": "football-data.co.uk",
@@ -3529,13 +3529,13 @@
    "type": "main"
   },
   "G1": {
-   "matches": 4909,
+   "matches": 4915,
    "first": "2005-08-27",
-   "last": "2026-11-29",
+   "last": "2026-12-07",
    "coverage": {
-    "n": 4909,
+    "n": 4915,
     "pre1x2": 98.2,
-    "close1x2": 30.6,
+    "close1x2": 30.7,
     "ht": 99.8,
     "ft": 100.0
    },
@@ -3681,15 +3681,15 @@
      "ft": 100.0
     },
     "2026/27": {
-     "n": 83,
-     "pre1x2": 92.8,
+     "n": 89,
+     "pre1x2": 92.1,
      "close1x2": 100.0,
      "ht": 100.0,
      "ft": 100.0
     }
    },
-   "bytes": 437514,
-   "sha": "0abbd318a9",
+   "bytes": 438062,
+   "sha": "dfda3e3f5d",
    "country": "Yunanistan",
    "name": "Super League",
    "source": "football-data.co.uk",
@@ -3702,7 +3702,7 @@
   "url": "https://www.football-data.co.uk/fixtures.csv",
   "matches": 164,
   "with_odds": 163,
-  "at": "2026-12-07T21:08:22Z"
+  "at": "2026-12-08T01:27:37Z"
  },
  "book": "bv",
  "book_name": "BetVictor",
@@ -3724,10 +3724,10 @@
   "cA"
  ],
  "schema": 3,
- "generated_at": "2026-12-07T21:08:22Z",
- "total_matches": 156670,
+ "generated_at": "2026-12-08T01:27:37Z",
+ "total_matches": 156833,
  "last_run": {
-  "added": 0,
+  "added": 163,
   "dup": 10523,
   "filled": 0,
   "corrected": 0,
