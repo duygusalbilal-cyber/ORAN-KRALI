@@ -6546,11 +6546,11 @@
    "type": "main"
   },
   "ARG": {
-   "matches": 701,
+   "matches": 703,
    "first": "2025-08-15",
-   "last": "2026-11-29",
+   "last": "2026-12-07",
    "coverage": {
-    "n": 701,
+    "n": 703,
     "pre1x2": 0.0,
     "close1x2": 100.0,
     "ht": 0.0,
@@ -6573,7 +6573,7 @@
      "closeAH": 0.0
     },
     "2026": {
-     "n": 506,
+     "n": 508,
      "pre1x2": 0.0,
      "close1x2": 100.0,
      "ht": 0.0,
@@ -6584,8 +6584,8 @@
      "closeAH": 0.0
     }
    },
-   "bytes": 107787,
-   "sha": "e34db5834c",
+   "bytes": 108095,
+   "sha": "fb68a73f96",
    "country": "Arjantin",
    "name": "Liga Profesional",
    "source": "football-data.co.uk",
@@ -6593,11 +6593,11 @@
    "type": "extra"
   },
   "AUT": {
-   "matches": 264,
+   "matches": 270,
    "first": "2025-08-16",
-   "last": "2026-11-29",
+   "last": "2026-12-06",
    "coverage": {
-    "n": 264,
+    "n": 270,
     "pre1x2": 0.0,
     "close1x2": 100.0,
     "ht": 0.0,
@@ -6620,7 +6620,7 @@
      "closeAH": 0.0
     },
     "2026/27": {
-     "n": 84,
+     "n": 90,
      "pre1x2": 0.0,
      "close1x2": 100.0,
      "ht": 0.0,
@@ -6631,8 +6631,8 @@
      "closeAH": 0.0
     }
    },
-   "bytes": 39166,
-   "sha": "06e2a1043f",
+   "bytes": 40052,
+   "sha": "42c235cbc7",
    "country": "Avusturya",
    "name": "Bundesliga",
    "source": "football-data.co.uk",
@@ -6734,11 +6734,11 @@
    "type": "extra"
   },
   "DNK": {
-   "matches": 264,
+   "matches": 270,
    "first": "2025-08-15",
-   "last": "2026-11-30",
+   "last": "2026-12-07",
    "coverage": {
-    "n": 264,
+    "n": 270,
     "pre1x2": 0.0,
     "close1x2": 100.0,
     "ht": 0.0,
@@ -6761,7 +6761,7 @@
      "closeAH": 0.0
     },
     "2026/27": {
-     "n": 96,
+     "n": 102,
      "pre1x2": 0.0,
      "close1x2": 100.0,
      "ht": 0.0,
@@ -6772,8 +6772,8 @@
      "closeAH": 0.0
     }
    },
-   "bytes": 39504,
-   "sha": "9f26e2947e",
+   "bytes": 40396,
+   "sha": "0e7ace4392",
    "country": "Danimarka",
    "name": "Superliga",
    "source": "football-data.co.uk",
@@ -6875,11 +6875,11 @@
    "type": "extra"
   },
   "JPN": {
-   "matches": 297,
+   "matches": 307,
    "first": "2025-08-16",
-   "last": "2026-11-29",
+   "last": "2026-12-06",
    "coverage": {
-    "n": 297,
+    "n": 307,
     "pre1x2": 0.0,
     "close1x2": 100.0,
     "ht": 0.0,
@@ -6902,7 +6902,7 @@
      "closeAH": 0.0
     },
     "2026/27": {
-     "n": 167,
+     "n": 177,
      "pre1x2": 0.0,
      "close1x2": 100.0,
      "ht": 0.0,
@@ -6913,8 +6913,8 @@
      "closeAH": 0.0
     }
    },
-   "bytes": 45756,
-   "sha": "1e9ef2a232",
+   "bytes": 47295,
+   "sha": "7d29842678",
    "country": "Japonya",
    "name": "J1 League",
    "source": "football-data.co.uk",
@@ -6922,11 +6922,11 @@
    "type": "extra"
   },
   "MEX": {
-   "matches": 464,
+   "matches": 466,
    "first": "2025-08-16",
-   "last": "2026-12-04",
+   "last": "2026-12-07",
    "coverage": {
-    "n": 464,
+    "n": 466,
     "pre1x2": 0.0,
     "close1x2": 100.0,
     "ht": 0.0,
@@ -6949,7 +6949,7 @@
      "closeAH": 0.0
     },
     "2026/27": {
-     "n": 163,
+     "n": 165,
      "pre1x2": 0.0,
      "close1x2": 100.0,
      "ht": 0.0,
@@ -6960,8 +6960,8 @@
      "closeAH": 0.0
     }
    },
-   "bytes": 69943,
-   "sha": "09a8737fd0",
+   "bytes": 70248,
+   "sha": "2405788643",
    "country": "Meksika",
    "name": "Liga MX",
    "source": "football-data.co.uk",
@@ -6969,11 +6969,11 @@
    "type": "extra"
   },
   "NOR": {
-   "matches": 325,
+   "matches": 333,
    "first": "2025-08-15",
-   "last": "2026-11-30",
+   "last": "2026-12-06",
    "coverage": {
-    "n": 325,
+    "n": 333,
     "pre1x2": 0.0,
     "close1x2": 100.0,
     "ht": 0.0,
@@ -6996,7 +6996,7 @@
      "closeAH": 0.0
     },
     "2026": {
-     "n": 224,
+     "n": 232,
      "pre1x2": 0.0,
      "close1x2": 100.0,
      "ht": 0.0,
@@ -7007,8 +7007,8 @@
      "closeAH": 0.0
     }
    },
-   "bytes": 47271,
-   "sha": "a7be723680",
+   "bytes": 48428,
+   "sha": "ef13402370",
    "country": "Norveç",
    "name": "Eliteserien",
    "source": "football-data.co.uk",
@@ -7016,11 +7016,11 @@
    "type": "extra"
   },
   "POL": {
-   "matches": 416,
+   "matches": 425,
    "first": "2025-08-15",
-   "last": "2026-11-30",
+   "last": "2026-12-07",
    "coverage": {
-    "n": 416,
+    "n": 425,
     "pre1x2": 0.0,
     "close1x2": 100.0,
     "ht": 0.0,
@@ -7043,7 +7043,7 @@
      "closeAH": 0.0
     },
     "2026/27": {
-     "n": 142,
+     "n": 151,
      "pre1x2": 0.0,
      "close1x2": 100.0,
      "ht": 0.0,
@@ -7054,8 +7054,8 @@
      "closeAH": 0.0
     }
    },
-   "bytes": 63752,
-   "sha": "7a4ff09c50",
+   "bytes": 65125,
+   "sha": "02de1bdcba",
    "country": "Polonya",
    "name": "Ekstraklasa",
    "source": "football-data.co.uk",
@@ -7063,11 +7063,11 @@
    "type": "extra"
   },
   "ROU": {
-   "matches": 418,
+   "matches": 426,
    "first": "2025-08-15",
-   "last": "2026-11-30",
+   "last": "2026-12-07",
    "coverage": {
-    "n": 418,
+    "n": 426,
     "pre1x2": 0.0,
     "close1x2": 100.0,
     "ht": 0.0,
@@ -7090,7 +7090,7 @@
      "closeAH": 0.0
     },
     "2026/27": {
-     "n": 136,
+     "n": 144,
      "pre1x2": 0.0,
      "close1x2": 100.0,
      "ht": 0.0,
@@ -7101,8 +7101,8 @@
      "closeAH": 0.0
     }
    },
-   "bytes": 64796,
-   "sha": "094fe50356",
+   "bytes": 66024,
+   "sha": "f8c40b86b4",
    "country": "Romanya",
    "name": "Liga 1",
    "source": "football-data.co.uk",
@@ -7157,11 +7157,11 @@
    "type": "extra"
   },
   "SWZ": {
-   "matches": 299,
+   "matches": 305,
    "first": "2025-08-23",
-   "last": "2026-11-29",
+   "last": "2026-12-06",
    "coverage": {
-    "n": 299,
+    "n": 305,
     "pre1x2": 0.0,
     "close1x2": 100.0,
     "ht": 0.0,
@@ -7184,7 +7184,7 @@
      "closeAH": 0.0
     },
     "2026/27": {
-     "n": 90,
+     "n": 96,
      "pre1x2": 0.0,
      "close1x2": 100.0,
      "ht": 0.0,
@@ -7195,8 +7195,8 @@
      "closeAH": 0.0
     }
    },
-   "bytes": 43793,
-   "sha": "7bd757736b",
+   "bytes": 44660,
+   "sha": "a708a3b146",
    "country": "İsviçre",
    "name": "Super League",
    "source": "football-data.co.uk",
@@ -7204,11 +7204,11 @@
    "type": "extra"
   },
   "USA": {
-   "matches": 693,
+   "matches": 697,
    "first": "2025-08-17",
-   "last": "2026-12-03",
+   "last": "2026-12-06",
    "coverage": {
-    "n": 693,
+    "n": 697,
     "pre1x2": 0.0,
     "close1x2": 100.0,
     "ht": 0.0,
@@ -7231,7 +7231,7 @@
      "closeAH": 0.0
     },
     "2026": {
-     "n": 531,
+     "n": 535,
      "pre1x2": 0.0,
      "close1x2": 100.0,
      "ht": 0.0,
@@ -7242,8 +7242,8 @@
      "closeAH": 0.0
     }
    },
-   "bytes": 108517,
-   "sha": "bb944753a9",
+   "bytes": 109148,
+   "sha": "245a15cfae",
    "country": "ABD",
    "name": "MLS",
    "source": "football-data.co.uk",
@@ -7278,10 +7278,10 @@
   "cahH",
   "cahA"
  ],
- "generated_at": "2026-12-08T09:21:26Z",
- "total_matches": 191509,
+ "generated_at": "2026-12-08T13:30:05Z",
+ "total_matches": 191570,
  "last_run": {
-  "added": 0,
+  "added": 61,
   "dup": 16544,
   "filled": 0,
   "corrected": 0,
@@ -7302,9 +7302,9 @@
  "fixtures": {
   "status": "ok",
   "url": "https://www.football-data.co.uk/fixtures.csv",
-  "matches": 164,
-  "with_odds": 164,
-  "at": "2026-12-08T09:21:26Z"
+  "matches": 38,
+  "with_odds": 38,
+  "at": "2026-12-08T13:30:05Z"
  },
  "schema": 3,
  "book": "b365",
