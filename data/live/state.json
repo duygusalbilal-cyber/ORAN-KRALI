@@ -1,7 +1,7 @@
 {
  "month": "2026-12",
- "calls_month": 73,
- "last_run": "2026-12-09T08:11:30Z",
+ "calls_month": 74,
+ "last_run": "2026-12-09T16:27:31Z",
  "log": [
   {
    "at": "2026-12-04T12:24:21Z",
@@ -82,12 +82,17 @@
    "at": "2026-12-09T08:11:30Z",
    "status": "OK (sabah): 264 maç alındı, 27 yeni, 237 güncellendi, listede 301",
    "calls": 6
+  },
+  {
+   "at": "2026-12-09T16:27:31Z",
+   "status": "OK (akşam): 38 maç alındı, 0 yeni, 38 güncellendi, listede 295",
+   "calls": 1
   }
  ],
  "sportId": 10,
  "participants_at": "2026-12-04T12:24:25.429423+00:00",
  "participants_status": "200: 21965 takım",
- "status": "OK (sabah): 264 maç alındı, 27 yeni, 237 güncellendi, listede 301",
+ "status": "OK (akşam): 38 maç alındı, 0 yeni, 38 güncellendi, listede 295",
  "turkey_tournaments": [
   "52: Turkiye - Super Lig (1/198)",
   "95: Turkiye - Antalya Tournament (0/0)",
