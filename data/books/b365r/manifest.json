@@ -288,17 +288,17 @@
    "sha": "5ab46752d9"
   },
   "SP2": {
-   "matches": 273,
+   "matches": 276,
    "first": "2026-03-20",
-   "last": "2026-12-07",
+   "last": "2026-12-09",
    "coverage": {
-    "n": 273,
+    "n": 276,
     "pre1x2": 100.0,
     "close1x2": 100.0,
     "ht": 100.0,
     "ft": 100.0,
-    "ou": 60.4,
-    "closeOU": 60.4
+    "ou": 60.9,
+    "closeOU": 60.9
    },
    "seasons": {
     "2025/26": {
@@ -307,17 +307,17 @@
      "close1x2": 100.0,
      "ht": 100.0,
      "ft": 100.0,
-     "ou": 60.4,
-     "closeOU": 60.4
+     "ou": 60.9,
+     "closeOU": 60.9
     },
     "2026/27": {
-     "n": 166,
+     "n": 169,
      "pre1x2": 100.0,
      "close1x2": 100.0,
      "ht": 100.0,
      "ft": 100.0,
-     "ou": 60.4,
-     "closeOU": 60.4
+     "ou": 60.9,
+     "closeOU": 60.9
     }
    },
    "country": "İspanya",
@@ -325,21 +325,21 @@
    "source": "OddsPapi oran geçmişi + football-data sonuçları",
    "source_url": "https://oddspapi.io",
    "type": "main",
-   "bytes": 29580,
-   "sha": "08d0545924"
+   "bytes": 29904,
+   "sha": "d6c3e93548"
   },
   "E1": {
-   "matches": 385,
+   "matches": 397,
    "first": "2026-01-16",
-   "last": "2026-12-06",
+   "last": "2026-12-09",
    "coverage": {
-    "n": 385,
+    "n": 397,
     "pre1x2": 100.0,
     "close1x2": 100.0,
     "ht": 100.0,
     "ft": 100.0,
-    "ou": 73.5,
-    "closeOU": 73.5
+    "ou": 74.3,
+    "closeOU": 74.3
    },
    "seasons": {
     "2025/26": {
@@ -348,17 +348,17 @@
      "close1x2": 100.0,
      "ht": 100.0,
      "ft": 100.0,
-     "ou": 73.5,
-     "closeOU": 73.5
+     "ou": 74.3,
+     "closeOU": 74.3
     },
     "2026/27": {
-     "n": 228,
+     "n": 240,
      "pre1x2": 100.0,
      "close1x2": 100.0,
      "ht": 100.0,
      "ft": 100.0,
-     "ou": 73.5,
-     "closeOU": 73.5
+     "ou": 74.3,
+     "closeOU": 74.3
     }
    },
    "country": "İngiltere",
@@ -366,8 +366,8 @@
    "source": "OddsPapi oran geçmişi + football-data sonuçları",
    "source_url": "https://oddspapi.io",
    "type": "main",
-   "bytes": 41991,
-   "sha": "f1b3ddb1b1"
+   "bytes": 43274,
+   "sha": "6f5628a8e3"
   }
  },
  "book": "b365r",
@@ -394,13 +394,13 @@
   "cU"
  ],
  "schema": 3,
- "generated_at": "2026-12-09T23:43:21Z",
- "total_matches": 2247,
+ "generated_at": "2026-12-10T02:30:37Z",
+ "total_matches": 2262,
  "last_run": {
-  "added": 14,
+  "added": 0,
   "dup": 0,
   "files": 9,
-  "skipped_no_b365": 355,
+  "skipped_no_b365": 340,
   "queue": 0
  },
  "field_notes": {
