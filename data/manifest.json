@@ -6922,11 +6922,11 @@
    "type": "extra"
   },
   "MEX": {
-   "matches": 466,
+   "matches": 467,
    "first": "2025-08-16",
-   "last": "2026-12-07",
+   "last": "2026-12-11",
    "coverage": {
-    "n": 466,
+    "n": 467,
     "pre1x2": 0.0,
     "close1x2": 100.0,
     "ht": 0.0,
@@ -6949,7 +6949,7 @@
      "closeAH": 0.0
     },
     "2026/27": {
-     "n": 165,
+     "n": 166,
      "pre1x2": 0.0,
      "close1x2": 100.0,
      "ht": 0.0,
@@ -6960,8 +6960,8 @@
      "closeAH": 0.0
     }
    },
-   "bytes": 70248,
-   "sha": "2405788643",
+   "bytes": 70407,
+   "sha": "4ceccfa2a1",
    "country": "Meksika",
    "name": "Liga MX",
    "source": "football-data.co.uk",
@@ -7278,10 +7278,10 @@
   "cahH",
   "cahA"
  ],
- "generated_at": "2026-12-11T05:52:04Z",
- "total_matches": 191608,
+ "generated_at": "2026-12-11T09:58:28Z",
+ "total_matches": 191609,
  "last_run": {
-  "added": 0,
+  "added": 1,
   "dup": 16643,
   "filled": 0,
   "corrected": 0,
@@ -7304,7 +7304,7 @@
   "url": "https://www.football-data.co.uk/fixtures.csv",
   "matches": 38,
   "with_odds": 38,
-  "at": "2026-12-11T05:52:04Z"
+  "at": "2026-12-11T09:58:28Z"
  },
  "schema": 3,
  "book": "b365",

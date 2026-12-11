@@ -1,11 +1,11 @@
 {
- "generated_at": "2026-12-11T05:52:04Z",
+ "generated_at": "2026-12-11T09:58:28Z",
  "summary": {
   "files": 60,
   "errors": 0,
   "books": {
    "b365": {
-    "added": 0,
+    "added": 1,
     "dup": 16643,
     "filled": 0,
     "corrected": 0,
@@ -16,14 +16,14 @@
     "dup": 10737,
     "filled": 0,
     "corrected": 0,
-    "skipped_no_odds": 64348
+    "skipped_no_odds": 64349
    },
    "bv": {
     "added": 0,
     "dup": 10724,
     "filled": 0,
     "corrected": 0,
-    "skipped_no_odds": 64361
+    "skipped_no_odds": 64362
    }
   }
  },
@@ -552,11 +552,11 @@
    "url": "https://www.football-data.co.uk/new/MEX.csv",
    "status": "ok",
    "odds_rows": {
-    "b365": 466,
+    "b365": 467,
     "bw": 0,
     "bv": 0
    },
-   "rows": 4820
+   "rows": 4821
   },
   {
    "url": "https://www.football-data.co.uk/new/NOR.csv",
