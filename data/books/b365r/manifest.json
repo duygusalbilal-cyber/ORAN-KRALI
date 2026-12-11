@@ -394,13 +394,13 @@
   "cU"
  ],
  "schema": 3,
- "generated_at": "2026-12-11T18:02:42Z",
+ "generated_at": "2026-12-11T20:02:48Z",
  "total_matches": 2262,
  "last_run": {
-  "added": 0,
+  "added": 2,
   "dup": 0,
   "files": 9,
-  "skipped_no_b365": 340,
+  "skipped_no_b365": 341,
   "queue": 0
  },
  "field_notes": {
