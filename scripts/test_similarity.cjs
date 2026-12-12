@@ -1,0 +1,25 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const app = fs.readFileSync('assets/app.js', 'utf8');
+const source = app.slice(app.indexOf('const SIX ='), app.indexOf('function nearestSearch'));
+const { SIX, rankOdds } = require('node:vm').runInNewContext(source + '\n({ SIX, rankOdds })');
+const target = [2, 3, 4, 2, 3, 4];
+const C = { dt: [1, 2, 3, 4, 5], fh: [0, 1, 2, 3, 0], fa: [1, 0, 1, 1, -1] };
+SIX.forEach((k, i) => C[k] = Array(5).fill(target[i]));
+C.cD[0] = 6;
+C.oH[2] = NaN;
+const result = rankOdds(C, [0, 1, 2, 3, 4], target, 4);
+assert.deepEqual([...result.idx], [1, 0]);
+assert.equal(result.scores.get(1), 100);
+assert.ok(Math.abs(result.scores.get(0) - 100 * 2 ** (-1/6)) < 1e-8);
+const dir = 'data/books/b365r/leagues';
+const matches = fs.readdirSync(dir).flatMap(file => {
+  const {cols, rows} = JSON.parse(fs.readFileSync(dir + '/' + file));
+  return rows.map(row => Object.fromEntries(cols.map((k,i) => [k,row[i]])));
+});
+const db = {dt: matches.map(m => Date.parse(m.d))};
+for (const k of [...SIX, 'fh', 'fa']) db[k] = matches.map(m => m[k]);
+const {idx, scores} = rankOdds(db, matches.keys(), target);
+assert.equal(idx.length, 50);
+assert.ok(idx.every((id, i) => !i || scores.get(idx[i-1]) >= scores.get(id)));
+console.log(matches.length, 'matches tested');

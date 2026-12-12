@@ -25,7 +25,7 @@ HIST_SLEEP = 5.3            # uç nokta kuralı: 5 sn
 LEAGUE_MAP = {"37": "N1", "238": "P1", "7": "CL", "18": "E1", "52": "T1", "17": "E0", "8": "SP1", "54": "SP2", "23": "I1", "35": "D1", "44": "D2", "34": "F1"}
 NAMES = {"N1": ("Hollanda", "Eredivisie"), "P1": ("Portekiz", "Liga Portugal"), "CL": ("Avrupa", "UEFA Şampiyonlar Ligi"), "E1": ("İngiltere", "Championship"), "T1": ("Türkiye", "Süper Lig"), "E0": ("İngiltere", "Premier League"), "SP1": ("İspanya", "La Liga"),
          "SP2": ("İspanya", "Segunda"), "I1": ("İtalya", "Serie A"), "D1": ("Almanya", "Bundesliga"),
-         "D2": ("Almanya", "2. Bundesliga"), "F1": ("Fransa", "Ligue 1"), "N1": ("Hollanda", "Eredivisie")}
+         "D2": ("Almanya", "2. Bundesliga"), "F1": ("Fransa", "Ligue 1")}
 COLS = ["d", "t", "s", "h", "a", "fh", "fa", "hh", "ha", "oH", "oD", "oA", "cH", "cD", "cA", "oO", "oU", "cO", "cU"]
 
 
@@ -223,6 +223,31 @@ def season_of(d):
     return f"{y0}/{(y0 + 1) % 100:02d}"
 
 
+# Only accept unambiguous country + competition pairs from the football catalog.
+COMPETITIONS = {
+    "B1": ("belgium", "pro league", "first division a", "jupiler pro league"),
+    "G1": ("greece", "super league", "super league 1"),
+    "I2": ("italy", "serie b"), "F2": ("france", "ligue 2"),
+    "E2": ("england", "league one"), "E3": ("england", "league two"),
+    "SC0": ("scotland", "premiership"), "AUT": ("austria", "bundesliga"),
+    "POL": ("poland", "ekstraklasa"), "DNK": ("denmark", "superliga", "superligaen"),
+    "SWZ": ("switzerland", "super league"), "ROU": ("romania", "superliga", "liga i", "liga 1"),
+}
+
+
+def discover(tours):
+    found = {}
+    for code, (country, *names) in COMPETITIONS.items():
+        ids = {str(t["tournamentId"]) for t in tours if isinstance(t, dict)
+               and t.get("tournamentId") and (t.get("categoryName") or "").strip().lower() == country
+               and (t.get("tournamentName") or "").strip().lower() in names}
+        if len(ids) == 1:
+            tid = ids.pop()
+            if tid not in LEAGUE_MAP:
+                found[tid] = code
+    return found
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     # Kota: canlı işin sayacı (state.json) okunur ama YAZILMAZ; bu işin harcadığı istekler archive.json'da tutulur
@@ -243,12 +268,33 @@ def main():
         print("markets.json yok (önce live_odds.py çalışmalı) - atlandı")
         return
 
+    catalog = arc.setdefault("catalog", {})
+    sport = st_live.get("sportId")
+    if sport and arc.get("catalog_month") != month and used() + 10 <= L.MONTHLY_CAP:
+        L.calls = 0
+        tours, status = L.get("tournaments", sportId=sport)
+        arc["calls"][month] = arc["calls"].get(month, 0) + L.calls
+        if status == 200 and L.as_list(tours):
+            for tid, code in discover(L.as_list(tours)).items():
+                if code not in catalog.values():
+                    catalog.setdefault(tid, code)
+            arc["catalog_month"] = month
+        msgs.append(f"Turnuva listesi {status}: {catalog}")
+    with open(os.path.join(ROOT, "data", "manifest.json"), encoding="utf-8") as source:
+        leagues = json.load(source)["leagues"]
+    for tid, code in catalog.items():
+        if code in COMPETITIONS and code in leagues and tid not in LEAGUE_MAP:
+            LEAGUE_MAP[tid] = code
+            NAMES[code] = (leagues[code]["country"], leagues[code]["name"])
+
     # 1) Geriye dönük: eşlenen liglerin biten maçları (lig başına 1 istek, bir kez)
     for tid, code in LEAGUE_MAP.items():
         if code == "CL" and not FDO_KEY:
             continue  # skor kaynağı yokken CL maçlarını kuyruğa alma
         if tid in arc["backfilled"] or used() + 10 > L.MONTHLY_CAP:
             continue
+        if len(arc["queue"]) >= 500:
+            break
         L.calls = 0
         j, codeh = L.get("fixtures", tournamentId=tid, statusId=2, **{"from": BACKFILL_FROM})
         arc["calls"][month] = arc["calls"].get(month, 0) + L.calls
@@ -287,7 +333,7 @@ def main():
             q["err"] = q.get("err", 0) + 1
             fail += 1
             if q["err"] >= 3:
-                arc["done"][fid] = {"skip": f"{code}"}
+                arc["done"][fid] = {**q, "skip": str(code)}
                 del arc["queue"][fid]
             continue
         op, cl = open_close(j, q["start"])
