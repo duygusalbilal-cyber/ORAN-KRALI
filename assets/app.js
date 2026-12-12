@@ -430,8 +430,11 @@ function leagueCovTable(limit) {
 }
 
 /* ---------- BUGÜNÜN MAÇLARI ---------- */
-const T = Object.assign({ h: '', d: '', a: '', o: '', u: '', l: '', x: '', y: '', tol: 0, basis: 'o', lg: '', title: '' }, ls.get('T', {}));
-if (!T.v2) { T.tol = 0; T.v2 = 1; }
+const manualKey = 'manualOdds_' + BOOK;
+const emptyManual = { h: '', d: '', a: '', o: '', u: '', l: '', x: '', y: '', tol: 0, basis: 'o', lg: '', title: '' };
+const manualState = { ...emptyManual, ...ls.get(manualKey, {}) };
+const T = manualState;
+let fixtureTol = 0;
 let FIX = null;
 async function loadFixtures() {
   if (FIX) return FIX;
@@ -464,8 +467,15 @@ function liveRows(L) {
 function todayStr(off = 0) { const d = new Date(Date.now() + off * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 function lgName(code) { const i = DB.lgIdx.get(code); return i != null ? DB.leagues[i].country + ' ' + DB.leagues[i].name : code; }
 function vManual(root) {
+  if (!DB.lgIdx.has(T.lg)) T.lg = '';
+
   const lgs = DB.leagues.filter(l => l.n).sort((a, b) => (a.country + a.name).localeCompare(b.country + b.name, 'tr'));
   root.innerHTML = `
+  <div class="note info" style="margin-bottom:12px" data-keep>
+    <b>${esc(BK.name)} · ${NF(DB.n)} maç</b>
+    ${BOOK === 'b365r' ? ' · Gerçek açılış arşivi 2026’da başlıyor. <button class="btn sm" id="wideSearch">Geniş Bet365 arşivinde ara</button>' : ''}
+    <div>Yalnızca dolu alanlar birlikte aranır. Daha fazla sonuç için bir alanı boş bırakabilir veya toleransı artırabilirsin.</div>
+  </div>
   <div class="card"><h3>Maçın oranlarını gir <span class="tag">${T.title ? esc(T.title) : 'elle giriş'}</span></h3>
     <div class="fgrid" style="grid-template-columns:repeat(3,1fr)">
       ${[['h', 'MS 1'], ['d', 'MS X'], ['a', 'MS 2']].map(([k, l]) => `<div class="fld"><label>${l}</label><input data-t="${k}" readonly placeholder="seç" value="${esc(T[k])}" style="font-size:20px;text-align:center;cursor:pointer;caret-color:transparent"></div>`).join('')}
@@ -484,18 +494,22 @@ function vManual(root) {
   </div>
   <div id="tres"></div>
 `;
+  root.querySelector('#wideSearch')?.addEventListener('click', () => {
+    ls.set('manualOdds_b365', { ...T, lg: '' });
+    setBook('b365');
+  });
   root.querySelectorAll('input[data-t]').forEach(i => i.onclick = () => openPicker(i.dataset.t));
-  root.querySelector('#ttol').onclick = e => { const c = e.target.closest('.chip'); if (!c) return; T.tol = +c.dataset.v; ls.set('T', T); root.querySelectorAll('#ttol .chip').forEach(x => x.classList.toggle('on', x === c)); if (todayConds().length) runToday(false); };
-  root.querySelector('#tbas').onclick = e => { const b = e.target.closest('button'); if (!b) return; T.basis = b.dataset.v; ls.set('T', T); root.querySelectorAll('#tbas button').forEach(x => x.classList.toggle('on', x === b)); if (todayConds().length) runToday(false); };
-  root.querySelector('#tlg').onchange = e => { T.lg = e.target.value; ls.set('T', T); if (todayConds().length) runToday(false); };
-  root.querySelector('#tclr').onclick = () => { Object.assign(T, { h: '', d: '', a: '', o: '', u: '', l: '', x: '', y: '', title: '' }); ls.set('T', T); lastResult = null; render(); };
+  root.querySelector('#ttol').onclick = e => { const c = e.target.closest('.chip'); if (!c) return; T.tol = +c.dataset.v; ls.set(manualKey, T); root.querySelectorAll('#ttol .chip').forEach(x => x.classList.toggle('on', x === c)); if (todayConds().length) runToday(false); };
+  root.querySelector('#tbas').onclick = e => { const b = e.target.closest('button'); if (!b) return; T.basis = b.dataset.v; ls.set(manualKey, T); root.querySelectorAll('#tbas button').forEach(x => x.classList.toggle('on', x === b)); if (todayConds().length) runToday(false); };
+  root.querySelector('#tlg').onchange = e => { T.lg = e.target.value; ls.set(manualKey, T); if (todayConds().length) runToday(false); };
+  root.querySelector('#tclr').onclick = () => { Object.assign(T, emptyManual); ls.set(manualKey, T); lastResult = null; render(); };
   root.querySelector('#tgo').onclick = () => runToday(true);
   if (lastResult && lastResult.today && !lastResult.fx) renderToday();
 }
 
 const TF = { h: 'H', d: 'D', a: 'A', o: 'O', u: 'U' }, TL = { h: 'MS 1', d: 'MS X', a: 'MS 2', o: '2.5 Üst', u: '2.5 Alt', l: 'Asya handikap çizgisi (ev)', x: 'AH ev oranı', y: 'AH dep oranı' };
 const TK = ['h', 'd', 'a', 'o', 'u', 'l', 'x', 'y'];
-const tfield = k => { const ah = { l: 0, x: 1, y: 2 }; return k in ah ? (T.basis === 'o' ? ['ahL', 'ahH', 'ahA'] : ['cahL', 'cahH', 'cahA'])[ah[k]] : T.basis + TF[k]; };
+const tfield = (k, basis = T.basis) => { const ah = { l: 0, x: 1, y: 2 }; return k in ah ? (basis === 'o' ? ['ahL', 'ahH', 'ahA'] : ['cahL', 'cahH', 'cahA'])[ah[k]] : basis + TF[k]; };
 const fmtV = (k, v) => k === 'l' ? (v > 0 ? '+' : '') + (+v).toFixed(2) : (+v).toFixed(2);
 /** Oran kutusuna dokununca: veritabanında (diğer seçili oranlarla birlikte) gerçekten bulunan oranları listeler */
 function openPicker(k, all) {
@@ -529,7 +543,7 @@ function openPicker(k, all) {
   const sel = T[k] !== '' ? (+T[k]).toFixed(2) : null;
   grid.innerHTML = vals.length ? vals.map(([v, n]) => { const x = (v / 100).toFixed(2); return `<button class="btn mono" data-v="${x}" style="padding:12px 4px;font-size:17px;font-weight:700;line-height:1.2;${x === sel ? 'border-color:var(--acc);background:#35d3c033' : ''}">${fmtV(k, v / 100)}<br><span class="muted" style="font-size:11px;font-weight:400">${NF(n)} maç</span></button>`; }).join('')
     : `<div class="muted" style="grid-column:1/-1;padding:10px">${others.length ? 'Seçtiğin diğer oranlarla birlikte geçmişte maç yok. "Tüm oranlar"a geç ya da diğer oranlardan birini boş bırak.' : 'Bu oran için veri yok.'}</div>`;
-  const choose = v => { T[k] = v; T.title = ''; ls.set('T', T); const inp = document.querySelector(`input[data-t="${k}"]`); if (inp) inp.value = v === '' ? '' : fmtV(k, v); $('#modal').classList.remove('on'); if (todayConds().length) runToday(false); else { lastResult = null; $('#tres').innerHTML = ''; } };
+  const choose = v => { T[k] = v; T.title = ''; ls.set(manualKey, T); const inp = document.querySelector(`input[data-t="${k}"]`); if (inp) inp.value = v === '' ? '' : fmtV(k, v); $('#modal').classList.remove('on'); if (todayConds().length) runToday(false); else { lastResult = null; $('#tres').innerHTML = ''; } };
   grid.querySelectorAll('[data-v]').forEach(b => b.onclick = () => choose(b.dataset.v));
   $('#pkmode')?.addEventListener('click', e => { const b = e.target.closest('button'); if (b) openPicker(k, b.dataset.a === '1'); });
   $('#pkjump')?.addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c) return; const lo = +c.dataset.lo; const t = [...grid.querySelectorAll('[data-v]')].find(b => +b.dataset.v >= lo); if (t) grid.scrollTop = t.offsetTop - grid.offsetTop; });
@@ -539,13 +553,13 @@ function openPicker(k, all) {
   $('#modal').classList.add('on');
   const cur = sel ? grid.querySelector(`[data-v="${sel}"]`) : null; if (cur) grid.scrollTop = cur.offsetTop - grid.offsetTop - 80;
 }
-function todayConds() {
+function todayConds(T = manualState) {
   const tol = +T.tol || 0, cs = [], eps = 1e-4;
-  for (const k of TK) { const x = pf(T[k]), f = tfield(k); if (okVal(f, x)) cs.push([f, x - tol - eps, x + tol + eps]); }
+  for (const k of TK) { const x = pf(T[k]), f = tfield(k, T.basis); if (okVal(f, x)) cs.push([f, x - tol - eps, x + tol + eps]); }
   return cs;
 }
-function runToday(scroll) {
-  const cs = todayConds();
+function runToday(scroll, T = manualState) {
+  const cs = todayConds(T);
   if (!cs.length) { alert('En az bir oran gir (ör. MS 1).'); return; }
   const C = DB.cols, li = T.lg ? DB.lgIdx.get(T.lg) : null, arrs = cs.map(c => [C[c[0]], c[1], c[2]]), out = []; let pool = 0;
   outer: for (let i = 0; i < DB.n; i++) {
@@ -554,10 +568,10 @@ function runToday(scroll) {
     out.push(i);
   }
   lastResult = { idx: out, cs, pool, st: stats(out), today: true, title: T.title, fx: VIEW === 'today' }; page = 0; sortKey = 'dt'; sortDir = -1;
-  renderToday();
+  renderToday(T);
   if (scroll) $('#tres').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
-function renderToday() {
+function renderToday(T = manualState) {
   const el = $('#tres'); if (!el || !lastResult) return;
   renderResult(el);
   const R = lastResult, C = DB.cols, list = Array.from(R.idx).sort((x, y) => C.dt[y] - C.dt[x]), show = list.slice(0, 40);
@@ -765,6 +779,7 @@ async function vToday(root) {
   root.querySelector('#fxsame').onchange = e => { FXS.same = e.target.checked; ls.set('FXS', FXS); render(); };
 }
 function fxDetail(root, r, rows) {
+  const T = { ...emptyManual, tol: fixtureTol };
   root.innerHTML = `
   <button class="btn" id="fxback" style="margin-bottom:12px">‹ Günün maçları</button>
   <div class="card"><div class="muted" style="font-size:12px">${esc(lgName(r.lg))} · ${esc(r.trd)} ${esc(r.trt)} (TR)</div>
@@ -785,11 +800,11 @@ function fxDetail(root, r, rows) {
     const ou = root.querySelector('#fxou')?.checked, ah = root.querySelector('#fxah')?.checked && r.ahL != null;
     const p = r.basis || 'o', oO = fxOdd(r, 'O', p), oU = fxOdd(r, 'U', p);
     Object.assign(T, { h: String(fxOdd(r, 'H', p)), d: String(fxOdd(r, 'D', p)), a: String(fxOdd(r, 'A', p)), o: ou && oO ? String(oO) : '', u: ou && oU ? String(oU) : '', l: ah ? String(r.ahL) : '', x: ah && r.ahH ? String(r.ahH) : '', y: ah && r.ahA ? String(r.ahA) : '', basis: r.basis || 'o', lg: FXS.same && DB.lgIdx.has(r.lg) ? r.lg : '', title: `${r.h} – ${r.a}` });
-    ls.set('T', T); runToday(false);
+    runToday(false, T);
   };
   root.querySelector('#fxback').onclick = () => { FXSEL = null; render(); };
   root.querySelector('#fxbas').onclick = e => { const b = e.target.closest('button'); if (!b) return; r.basis = b.dataset.v; root.querySelectorAll('#fxbas button').forEach(x => x.classList.toggle('on', x === b)); run(); };
-  root.querySelector('#fxtol').onclick = e => { const c = e.target.closest('.chip'); if (!c) return; T.tol = +c.dataset.v; root.querySelectorAll('#fxtol .chip').forEach(x => x.classList.toggle('on', x === c)); run(); };
+  root.querySelector('#fxtol').onclick = e => { const c = e.target.closest('.chip'); if (!c) return; fixtureTol = T.tol = +c.dataset.v; root.querySelectorAll('#fxtol .chip').forEach(x => x.classList.toggle('on', x === c)); run(); };
   root.querySelector('#fxsame2')?.addEventListener('change', e => { FXS.same = e.target.checked; ls.set('FXS', FXS); run(); });
   root.querySelector('#fxou')?.addEventListener('change', run);
   root.querySelector('#fxah')?.addEventListener('change', run);
@@ -847,7 +862,7 @@ async function tRank(el) {
         ${q.n ? `<div style="font-size:12.5px;margin-top:6px">En sık sonuç: <b style="color:${HEX[best]}">MS ${RK[best]} · %${P(q[best], q.n, 0)}</b> <span class="muted mono" style="font-size:11px">(GA %${(lo * 100).toFixed(0)}–${(hi * 100).toFixed(0)})</span>
           <span class="muted mono" style="font-size:11px"> · 1 %${P(q.H, q.n, 0)} X %${P(q.D, q.n, 0)} 2 %${P(q.A, q.n, 0)}</span></div>` : '<div class="muted" style="font-size:12px;margin-top:6px">Bu oranlarla geçmiş maç yok.</div>'}</div>`; }).join('')}`;
   el.querySelector('#rtol').onclick = e => { const c = e.target.closest('.chip'); if (!c) return; TS.rtol = +c.dataset.v; ls.set('TS', TS); tRank(el); };
-  el.querySelectorAll('[data-k]').forEach(d => d.onclick = () => { FXSEL = +d.dataset.k; T.tol = tol; ls.set('T', T); VIEW = 'today'; location.hash = 'today'; window.scrollTo(0, 0); render(); });
+  el.querySelectorAll('[data-k]').forEach(d => d.onclick = () => { FXSEL = +d.dataset.k; fixtureTol = tol; VIEW = 'today'; location.hash = 'today'; window.scrollTo(0, 0); render(); });
 }
 
 /* ---- 1) Oran hareketine göre arama ---- */
