@@ -649,6 +649,17 @@ const hiPct = (lbl, k, n, isMax, col) => `<span class="mono" style="${isMax ? `c
 const qsHtml = (q, lbl) => { if (!q.n) return `<span class="muted" style="font-size:10.5px">${lbl}</span> <span class="muted">eşleşme yok</span>`; const m = Math.max(q.H, q.D, q.A);
   return `<span class="muted" style="font-size:10.5px">${lbl}</span> <b class="mono">${q.n}</b> maç · ${hiPct('1', q.H, q.n, q.H === m, 'var(--home)')} ${hiPct('X', q.D, q.n, q.D === m, 'var(--draw)')} ${hiPct('2', q.A, q.n, q.A === m, 'var(--away)')}`; };
 
+const fixtureFilter = { league: '', team: '' };
+function fixtureLeague(r) { return lgName(r.lg) || 'Diğer'; }
+function leagueCounts(fixtures) {
+  const counts = new Map();
+  for (const r of fixtures) {
+    const name = fixtureLeague(r);
+    counts.set(name, (counts.get(name) || 0) + 1);
+  }
+  return [...counts].sort(([a], [b]) => a.localeCompare(b, 'tr'));
+}
+
 async function vToday(root) {
   root.innerHTML = '<div class="empty">Günün maçları yükleniyor…</div>';
   const fx = await loadFixtures(); if (VIEW !== 'today') return;
@@ -659,22 +670,35 @@ async function vToday(root) {
   for (const r of rows) if (!r.man) r.basis = V;
   if (FXSEL != null && rows[FXSEL]) return fxDetail(root, rows[FXSEL], rows);
   FXSEL = null;
-  const days = [...new Set(rows.map(r => r.trd))];
+
   const t0 = todayStr(), t1 = todayStr(1);
-  if (FXS.day === 'today' && !days.includes(t0)) FXS.day = 'all';
+
   const shown = rows.filter(r => FXS.day === 'all' || r.trd === (FXS.day === 'today' ? t0 : t1));
+  const leagues = leagueCounts(shown);
+  if (!leagues.some(([name]) => name === fixtureFilter.league)) fixtureFilter.league = '';
   const dayLbl = d => d === t0 ? 'Bugün' : d === t1 ? 'Yarın' : new Date(d + 'T12:00').toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' });
   root.innerHTML = `
   <button class="btn pri" id="fxadd" style="width:100%;margin-bottom:12px;padding:11px">+ Maç ekle (Flashscore vb.'den ${esc(BK.name)} oranlarıyla)</button>
   <div class="seg" id="fxview" style="display:flex;margin-bottom:12px"><button data-v="o" class="${V === 'o' ? 'on' : ''}" style="flex:1;text-align:center;padding:11px;font-size:14px;font-weight:700">AÇILIŞ ORANLARI</button><button data-v="c" class="${V === 'c' ? 'on' : ''}" style="flex:1;text-align:center;padding:11px;font-size:14px;font-weight:700">KAPANIŞ / SON ORANLAR</button></div>
   <div class="row" style="margin-bottom:12px">
     <div class="seg" id="fxday"><button data-v="today" class="${FXS.day === 'today' ? 'on' : ''}">Bugün (${rows.filter(r => r.trd === t0).length})</button><button data-v="tomorrow" class="${FXS.day === 'tomorrow' ? 'on' : ''}">Yarın (${rows.filter(r => r.trd === t1).length})</button><button data-v="all" class="${FXS.day === 'all' ? 'on' : ''}">Tümü (${rows.length})</button></div>
-    <label class="chk"><input type="checkbox" id="fxsame" ${FXS.same ? 'checked' : ''}> Sadece aynı ligde ara</label></div>
+    <label class="chk"><input type="checkbox" id="fxsame" ${FXS.same ? 'checked' : ''}> Geçmiş maçları yalnız aynı ligde ara</label></div>
+  <div class="fx-tools grp">
+    <div class="fld"><label for="fxleague">Lig veya kupa</label>
+      <select id="fxleague"><option value="">Tüm ligler (${shown.length} maç)</option>
+      ${leagues.map(([name, count]) => `<option value="${esc(name)}">${esc(name)} (${count})</option>`).join('')}</select></div>
+    <div class="fld"><label for="fxteam">Takım ara</label><input type="search" id="fxteam" placeholder="Ev sahibi veya deplasman"></div>
+    <button class="btn" id="fxclear">Temizle</button>
+    <span id="fxcount" role="status"></span>
+  </div>
+  <details class="fx-help"><summary>Oranlar ve veri kaynakları</summary>
   ${BOOK === 'b365r' ? `<div class="note" style="margin-bottom:12px"><b>Bet365 Gerçek</b> arşivi: Ocak 2026'dan beri biten maçların OddsPapi oran geçmişinden alınan <b>gerçek açılış</b> (ilk oran) ve <b>kapanış</b> (başlamadan önceki son oran) Bet365 oranları. Skorlar football-data'dan eşleştirildi. Arşiv her gün büyür.</div>` : ''}
   <div class="note info" style="margin-bottom:12px">${V === 'o'
     ? `Kartlarda büyük yazılan oranlar <b>${esc(BK.name)} AÇILIŞ oranları</b>. Maça dokun: geçmişte <b>açılışı</b> bu oranlarla aynı olan maçlar ve nasıl bittikleri açılır.`
     : `Kartlarda büyük yazılan oranlar <b>${esc(BK.name)} KAPANIŞ / SON oranları</b> (maç başlamadan önce alınan en son oran). Maça dokun: geçmişte <b>kapanışı</b> bu oranlarla aynı olan maçlar açılır. Bu sekmede sadece son oranı takip edilen maçlar var.`} Kart altında hızlı özet: birebir eşleşme ve ±0.02 toleransla.
     <br><span class="muted">Lig maçları: football-data.co.uk (açılış oranı, 4 saatte bir kontrol) · son ${fx.generated_at ? esc(fx.generated_at.slice(0, 16).replace('T', ' ')) + ' UTC' : '—'}${fx.live && fx.live.generated_at ? ` · <b>güncel oran</b> etiketli maçlar ve kupalar: OddsPapi, günde bir kez · son ${esc(fx.live.generated_at.slice(0, 16).replace('T', ' '))} UTC` : ''}</span></div>
+  </details>
+  <div class="empty" id="fxnone" hidden>Bu filtrelerle maç bulunamadı. Başka bir lig seç veya filtreleri temizle.</div>
   <div id="fxl"></div>`;
   const el = root.querySelector('#fxl');
   if (!shown.length) {
@@ -682,8 +706,8 @@ async function vToday(root) {
   } else {
     let html = '', lastD = '', lastL = '';
     for (const r of shown) {
-      if (r.trd !== lastD) { lastD = r.trd; lastL = ''; html += `<div class="sec-title" style="margin:16px 0 6px">${dayLbl(r.trd)}</div>`; }
-      if (r.lg !== lastL) { lastL = r.lg; html += `<div class="muted" style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;margin:12px 0 6px">${esc(lgName(r.lg))}</div>`; }
+      if (r.trd !== lastD) { lastD = r.trd; lastL = ''; html += `<div data-day-heading class="sec-title" style="margin:16px 0 6px">${dayLbl(r.trd)}</div>`; }
+      if (fixtureLeague(r) !== lastL) { lastL = fixtureLeague(r); html += `<div data-lg-heading class="muted" style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;margin:12px 0 6px">${esc(lastL)}</div>`; }
       const k = rows.indexOf(r);
       html += `<div class="grp" data-k="${k}" style="margin-bottom:8px;cursor:pointer">
         <div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><div style="min-width:0"><span class="mono muted" style="font-size:12px">${esc(r.trt)}</span> <b>${esc(r.h)} – ${esc(r.a)}</b>${r.man ? ` <span class="tag user">elle · ${r.basis === 'c' ? 'güncel→kapanış' : 'açılış'}</span>` : ''}${r.live && r.trueOdds ? ` <span class="tag real">bitti · gerçek açılış/kapanış</span>` : r.live && r.started ? ` <span class="tag real">başladı</span>` : ''}</div>${r.man ? `<button class="btn sm" data-rm="${esc(r.id)}" title="Sil">✕</button>` : ''}<span style="color:var(--acc);font-size:18px">›</span></div>
@@ -701,10 +725,41 @@ async function vToday(root) {
     el.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { if (!confirm('Bu maç listeden silinsin mi?')) return; ls.set('myfx_' + BOOK, myFx().filter(x => x.id !== b.dataset.rm)); render(); });
     // hızlı özetleri parça parça hesapla (arayüz donmasın)
     const qs = [...el.querySelectorAll('.qs')]; let j = 0;
-    const step = () => { const end = Math.min(qs.length, j + 4); for (; j < end; j++) { const r = rows[+qs[j].dataset.q]; qs[j].innerHTML = qsHtml(quickStats(r, 0), 'Birebir:') + '<br>' + qsHtml(quickStats(r, 0.02), '±0.02:'); } if (j < qs.length) setTimeout(step, 0); };
+    const step = () => { if (!qs[0]?.isConnected) return; const end = Math.min(qs.length, j + 4); for (; j < end; j++) { const r = rows[+qs[j].dataset.q]; qs[j].innerHTML = qsHtml(quickStats(r, 0), 'Birebir:') + '<br>' + qsHtml(quickStats(r, 0.02), '±0.02:'); } if (j < qs.length) setTimeout(step, 0); };
     setTimeout(step, 30);
   }
-  root.querySelector('#fxadd').onclick = () => addFxModal(() => { FXS.day = 'all'; ls.set('FXS', FXS); render(); });
+  const league = root.querySelector('#fxleague'), team = root.querySelector('#fxteam');
+  league.value = fixtureFilter.league;
+  team.value = fixtureFilter.team;
+  const applyFilters = () => {
+    fixtureFilter.league = league.value;
+    fixtureFilter.team = team.value;
+    const query = fold(team.value);
+    let dayHeading, leagueHeading, count = 0;
+    for (const item of el.children) {
+      if (item.hasAttribute('data-day-heading')) {
+        dayHeading = item; item.hidden = true;
+      } else if (item.hasAttribute('data-lg-heading')) {
+        leagueHeading = item; item.hidden = true;
+      } else if (item.hasAttribute('data-k')) {
+        const r = rows[+item.dataset.k];
+        item.hidden = !!((league.value && fixtureLeague(r) !== league.value) ||
+          (query && !fold(r.h).includes(query) && !fold(r.a).includes(query)));
+        if (!item.hidden) {
+          count++;
+          if (dayHeading) dayHeading.hidden = false;
+          if (leagueHeading) leagueHeading.hidden = false;
+        }
+      }
+    }
+    root.querySelector('#fxcount').textContent = count + ' / ' + shown.length + ' maç';
+    root.querySelector('#fxnone').hidden = !shown.length || count > 0;
+    root.querySelector('#fxclear').disabled = !league.value && !team.value;
+  };
+  league.onchange = team.oninput = applyFilters;
+  root.querySelector('#fxclear').onclick = () => { league.value = team.value = ''; applyFilters(); };
+  applyFilters();
+  root.querySelector('#fxadd').onclick = () => addFxModal(() => { fixtureFilter.league = fixtureFilter.team = ''; FXS.day = 'all'; ls.set('FXS', FXS); render(); });
   root.querySelector('#fxview').onclick = e => { const b = e.target.closest('button'); if (!b) return; FXS.view = b.dataset.v; ls.set('FXS', FXS); render(); };
   root.querySelector('#fxday').onclick = e => { const b = e.target.closest('button'); if (!b) return; FXS.day = b.dataset.v; ls.set('FXS', FXS); render(); };
   root.querySelector('#fxsame').onchange = e => { FXS.same = e.target.checked; ls.set('FXS', FXS); render(); };
