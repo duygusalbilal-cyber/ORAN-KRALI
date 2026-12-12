@@ -22,8 +22,8 @@ BACKFILL_FROM = "2026-01-01T00:00:00Z"
 TIME_BUDGET = 50 * 60       # bir çalıştırmada en fazla 50 dk oran geçmişi çek
 HIST_SLEEP = 5.3            # uç nokta kuralı: 5 sn
 # OddsPapi turnuvası -> football-data lig kodu (sonuçlar buradan)
-LEAGUE_MAP = {"7": "CL", "18": "E1", "52": "T1", "17": "E0", "8": "SP1", "54": "SP2", "23": "I1", "35": "D1", "44": "D2", "34": "F1"}
-NAMES = {"CL": ("Avrupa", "UEFA Şampiyonlar Ligi"), "E1": ("İngiltere", "Championship"), "T1": ("Türkiye", "Süper Lig"), "E0": ("İngiltere", "Premier League"), "SP1": ("İspanya", "La Liga"),
+LEAGUE_MAP = {"37": "N1", "238": "P1", "7": "CL", "18": "E1", "52": "T1", "17": "E0", "8": "SP1", "54": "SP2", "23": "I1", "35": "D1", "44": "D2", "34": "F1"}
+NAMES = {"N1": ("Hollanda", "Eredivisie"), "P1": ("Portekiz", "Liga Portugal"), "CL": ("Avrupa", "UEFA Şampiyonlar Ligi"), "E1": ("İngiltere", "Championship"), "T1": ("Türkiye", "Süper Lig"), "E0": ("İngiltere", "Premier League"), "SP1": ("İspanya", "La Liga"),
          "SP2": ("İspanya", "Segunda"), "I1": ("İtalya", "Serie A"), "D1": ("Almanya", "Bundesliga"),
          "D2": ("Almanya", "2. Bundesliga"), "F1": ("Fransa", "Ligue 1"), "N1": ("Hollanda", "Eredivisie")}
 COLS = ["d", "t", "s", "h", "a", "fh", "fa", "hh", "ha", "oH", "oD", "oA", "cH", "cD", "cA", "oO", "oU", "cO", "cU"]
@@ -94,13 +94,18 @@ def open_close(j, start):
                 snaps = [snaps]
             if not isinstance(snaps, list):
                 continue
-            snaps = sorted((x for x in snaps if isinstance(x, dict) and x.get("price")), key=lambda x: x.get("createdAt", ""))
-            act = [x for x in snaps if x.get("active") is not False] or snaps
-            if not act:
+            pre = []
+            for x in snaps:
+                if not isinstance(x, dict) or x.get("active") is False or not x.get("price"):
+                    continue
+                at = ts(x.get("createdAt"))
+                if st and at and st.tzinfo and at.tzinfo and at <= st:
+                    pre.append((at, x))
+            if not pre:
                 continue
-            pre = [x for x in act if not st or (ts(x.get("createdAt")) or st) <= st] or act[:1]
+            pre = [x for _, x in sorted(pre, key=lambda pair: pair[0])]
             try:
-                op[k] = round(float(act[0]["price"]), 2)
+                op[k] = round(float(pre[0]["price"]), 2)
                 cl[k] = round(float(pre[-1]["price"]), 2)
             except (TypeError, ValueError):
                 pass
@@ -125,7 +130,26 @@ def toks(name):
     return out or [re.sub(r"[^a-z0-9]", "", s)]
 
 
+TEAM_NAMES = {
+    "Istanbul Basaksehir": "Buyuksehyr", "Sheffield Wednesday": "Sheffield Weds",
+    "RC Deportivo de A Coruna": "La Coruna", "Sporting Gijon": "Sp Gijon",
+    "1. FC Cologne": "FC Koln", "1 FC Nuremberg": "Nurnberg",
+    "SC Preussen 06 Munster": "Preußen Münster",
+    "FC St. Pauli": "St Pauli", "Paris Saint-Germain": "Paris SG",
+    "Stade Rennais FC": "Rennes", "Le Havre AC": "Le Havre", "Le Mans FC": "Le Mans",
+    "Fortuna Sittard": "For Sittard", "SC Braga": "Sp Braga",
+    "Sporting Lisbon": "Sp Lisbon", "Sporting CP": "Sp Lisbon",
+    "RC Celta Fortuna": "Celta B",
+}
+
+
 def same_team(a, b):
+    if not a or not b:
+        return False
+    if a in TEAM_NAMES:
+        return TEAM_NAMES[a] == b or a == b
+    if a == b:
+        return True
     A, B = toks(a), toks(b)
     short, long_ = (A, B) if len(A) <= len(B) else (B, A)
     hit = sum(1 for t in short if any(u.startswith(t[:5]) or t.startswith(u[:5]) for u in long_ if min(len(t), len(u)) >= 3))
@@ -289,17 +313,29 @@ def main():
               open(os.path.join(LIVE, "true_odds.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     msgs.append(f"listedeki {len(true)} biten maçın gerçek açılış/kapanışı yazıldı")
 
+    rebuild(arc, got, msgs)
+
+
+def coverage(rows):
+    def pct(*keys):
+        return round(100 * sum(all(r.get(k) is not None for k in keys) for r in rows) / len(rows), 1)
+    return {"n": len(rows), "pre1x2": pct("oH", "oD", "oA"), "close1x2": pct("cH", "cD", "cA"),
+            "ht": pct("hh", "ha"), "ft": pct("fh", "fa"), "ou": pct("oO", "oU"), "closeOU": pct("cO", "cU")}
+
+
+def rebuild(arc, got, msgs):
+    ap = os.path.join(LIVE, "archive.json")
     # 4) Sonuçları eşle ve "Bet365 Gerçek" veri setini yaz
     res = {code: load_results(code) for code in set(LEAGUE_MAP.values())}
     by_lg, matched, unmatched = {}, 0, 0
     for fid, r in arc["done"].items():
-        if r.get("skip") or not r.get("oH"):
+        if r.get("skip") or not all(r.get(k) for k in ("oH", "oD", "oA", "cH", "cD", "cA")):
             continue
         code = LEAGUE_MAP.get(str(r.get("tid")))
         if not code:
             continue
         fr = find_result(r, res.get(code, {}))
-        if not fr:
+        if not fr or fr.get("fh") is None or fr.get("fa") is None:
             unmatched += 1
             continue
         matched += 1
@@ -316,15 +352,13 @@ def main():
         json.dump({"code": code, "cols": COLS, "rows": [[x[c] for c in COLS] for x in rows]}, open(p, "w", encoding="utf-8"),
                   ensure_ascii=False, separators=(",", ":"))
         n = len(rows)
-        pct = lambda f: round(100 * sum(1 for x in rows if f(x)) / n, 1) if n else 0
-        cov = {"n": n, "pre1x2": pct(lambda x: x["oH"]), "close1x2": pct(lambda x: x["cH"]), "ht": pct(lambda x: x["hh"] is not None),
-               "ft": pct(lambda x: x["fh"] is not None), "ou": pct(lambda x: x["oO"]), "closeOU": pct(lambda x: x["cO"])}
+        cov = coverage(rows)
         seasons = {}
         for x in rows:
             seasons.setdefault(x["s"], []).append(x)
         country, name = NAMES.get(code, ("", code))
         man["leagues"][code] = {"matches": n, "first": rows[0]["d"], "last": rows[-1]["d"], "coverage": cov,
-                                "seasons": {s: {**cov, "n": len(v)} for s, v in sorted(seasons.items())},
+                                "seasons": {s: coverage(v) for s, v in sorted(seasons.items())},
                                 "country": country, "name": name, "source": "OddsPapi oran geçmişi + football-data sonuçları",
                                 "source_url": "https://oddspapi.io", "type": "main", "bytes": os.path.getsize(p),
                                 "sha": hashlib.sha1(open(p, "rb").read()).hexdigest()[:10]}
