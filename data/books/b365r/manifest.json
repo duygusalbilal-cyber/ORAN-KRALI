@@ -370,21 +370,30 @@
    "sha": "1b763253d2"
   },
   "N1": {
-   "matches": 4,
-   "first": "2026-12-05",
+   "matches": 216,
+   "first": "2026-01-17",
    "last": "2026-12-06",
    "coverage": {
-    "n": 4,
+    "n": 216,
     "pre1x2": 100.0,
     "close1x2": 100.0,
     "ht": 100.0,
     "ft": 100.0,
-    "ou": 100.0,
-    "closeOU": 100.0
+    "ou": 44.4,
+    "closeOU": 44.4
    },
    "seasons": {
+    "2025/26": {
+     "n": 122,
+     "pre1x2": 100.0,
+     "close1x2": 100.0,
+     "ht": 100.0,
+     "ft": 100.0,
+     "ou": 1.6,
+     "closeOU": 1.6
+    },
     "2026/27": {
-     "n": 4,
+     "n": 94,
      "pre1x2": 100.0,
      "close1x2": 100.0,
      "ht": 100.0,
@@ -398,31 +407,40 @@
    "source": "OddsPapi oran geçmişi + football-data sonuçları",
    "source_url": "https://oddspapi.io",
    "type": "main",
-   "bytes": 557,
-   "sha": "ee9a1573e4"
+   "bytes": 24116,
+   "sha": "b343e07331"
   },
   "P1": {
-   "matches": 6,
-   "first": "2026-12-05",
+   "matches": 172,
+   "first": "2026-03-20",
    "last": "2026-12-07",
    "coverage": {
-    "n": 6,
+    "n": 172,
     "pre1x2": 100.0,
     "close1x2": 100.0,
     "ht": 100.0,
     "ft": 100.0,
-    "ou": 100.0,
-    "closeOU": 100.0
+    "ou": 57.0,
+    "closeOU": 57.0
    },
    "seasons": {
-    "2026/27": {
-     "n": 6,
+    "2025/26": {
+     "n": 73,
      "pre1x2": 100.0,
      "close1x2": 100.0,
      "ht": 100.0,
      "ft": 100.0,
-     "ou": 100.0,
-     "closeOU": 100.0
+     "ou": 0.0,
+     "closeOU": 0.0
+    },
+    "2026/27": {
+     "n": 99,
+     "pre1x2": 100.0,
+     "close1x2": 100.0,
+     "ht": 100.0,
+     "ft": 100.0,
+     "ou": 99.0,
+     "closeOU": 99.0
     }
    },
    "country": "Portekiz",
@@ -430,8 +448,8 @@
    "source": "OddsPapi oran geçmişi + football-data sonuçları",
    "source_url": "https://oddspapi.io",
    "type": "main",
-   "bytes": 781,
-   "sha": "5cf31d012c"
+   "bytes": 18891,
+   "sha": "52d4c2ae51"
   }
  },
  "book": "b365r",
@@ -458,14 +476,14 @@
   "cU"
  ],
  "schema": 3,
- "generated_at": "2026-12-12T11:48:35Z",
- "total_matches": 2575,
+ "generated_at": "2026-12-12T12:46:40Z",
+ "total_matches": 2953,
  "last_run": {
-  "added": 0,
+  "added": 407,
   "dup": 0,
   "files": 11,
-  "skipped_no_b365": 47,
-  "queue": 0
+  "skipped_no_b365": 76,
+  "queue": 120
  },
  "field_notes": {
   "oH/oD/oA": "Bet365 GERÇEK açılış: OddsPapi oran geçmişindeki ilk oran.",
