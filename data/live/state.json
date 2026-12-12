@@ -1,7 +1,7 @@
 {
  "month": "2026-12",
- "calls_month": 88,
- "last_run": "2026-12-11T16:19:05Z",
+ "calls_month": 95,
+ "last_run": "2026-12-12T07:57:59Z",
  "log": [
   {
    "at": "2026-12-04T12:24:21Z",
@@ -107,12 +107,17 @@
    "at": "2026-12-11T16:19:05Z",
    "status": "OK (akşam): 70 maç alındı, 5 yeni, 65 güncellendi, listede 289",
    "calls": 1
+  },
+  {
+   "at": "2026-12-12T07:57:59Z",
+   "status": "OK (sabah): 215 maç alındı, 1 yeni, 214 güncellendi, listede 274",
+   "calls": 7
   }
  ],
  "sportId": 10,
- "participants_at": "2026-12-04T12:24:25.429423+00:00",
- "participants_status": "200: 21965 takım",
- "status": "OK (akşam): 70 maç alındı, 5 yeni, 65 güncellendi, listede 289",
+ "participants_at": "2026-12-12T07:58:02.128058+00:00",
+ "participants_status": "200: 20800 takım",
+ "status": "OK (sabah): 215 maç alındı, 1 yeni, 214 güncellendi, listede 274",
  "turkey_tournaments": [
   "52: Turkiye - Super Lig (1/198)",
   "95: Turkiye - Antalya Tournament (0/0)",
@@ -205,6 +210,11 @@
    "tournamentName": "Turkiye Kupasi"
   },
   {
+   "tournamentId": 505,
+   "categoryName": "Turkiye",
+   "tournamentName": "Super Kupa"
+  },
+  {
    "tournamentId": 98,
    "categoryName": "Turkiye",
    "tournamentName": "1. Lig"
@@ -245,14 +255,14 @@
    "tournamentName": "Serie A"
   },
   {
-   "tournamentId": 35,
-   "categoryName": "Germany",
-   "tournamentName": "Bundesliga"
-  },
-  {
    "tournamentId": 44,
    "categoryName": "Germany",
    "tournamentName": "2. Bundesliga"
+  },
+  {
+   "tournamentId": 35,
+   "categoryName": "Germany",
+   "tournamentName": "Bundesliga"
   },
   {
    "tournamentId": 34,
@@ -305,19 +315,14 @@
    "tournamentName": "Liga Portugal"
   },
   {
-   "tournamentId": 239,
-   "categoryName": "Portugal",
-   "tournamentName": "Liga Portugal 2"
-  },
-  {
    "tournamentId": 34900,
    "categoryName": "Portugal",
    "tournamentName": "Liga Portugal 3"
   },
   {
-   "tournamentId": 18,
-   "categoryName": "England",
-   "tournamentName": "Championship"
+   "tournamentId": 239,
+   "categoryName": "Portugal",
+   "tournamentName": "Liga Portugal 2"
   }
  ]
 }
