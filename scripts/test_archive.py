@@ -18,3 +18,10 @@ class ArchiveTests(unittest.TestCase):
         self.assertTrue(archive.same_team("Istanbul Basaksehir", "Buyuksehyr"))
         self.assertFalse(archive.same_team("Paris Saint-Germain", "Paris FC"))
         self.assertFalse(archive.same_team("Sheffield Wednesday", "Sheffield United"))
+
+    def test_catalog(self):
+        def tour(tid, name):
+            return dict(tournamentId=tid, categoryName="Belgium", tournamentName=name)
+        tours = [tour(101, "Pro League"), tour(102, "Pro League Women")]
+        self.assertEqual(archive.discover(tours), {"101": "B1"})
+        self.assertEqual(archive.discover(tours + [tour(103, "First Division A")]), {})

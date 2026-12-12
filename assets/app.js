@@ -964,7 +964,7 @@ function vSearch(root) {
         ? `<input data-k="${k}" inputmode="decimal" placeholder="—" value="${Q.v[k] ?? ''}">`
         : `<div class="rng"><input data-k="${k}" data-b="0" inputmode="decimal" placeholder="min" value="${Q.r[k]?.[0] ?? ''}"><span>–</span><input data-k="${k}" data-b="1" inputmode="decimal" placeholder="maks" value="${Q.r[k]?.[1] ?? ''}"></div>`}
         <div class="cnt">${NF(cov[k])} maçta var</div></div>`).join('')}</div></div>`).join('')}</div>
-    <div class="row" style="margin-top:14px"><button class="btn pri" id="go">Geçmiş maçları tara</button><button class="btn" id="clr">Temizle</button>
+    <div class="row" style="margin-top:14px"><button class="btn pri" id="go">Geçmiş maçları tara</button>${Q.mode === 'tol' ? '<button class="btn" id="nearest">En benzer 50 maçı bul</button>' : ''}<button class="btn" id="clr">Temizle</button>
       <button class="btn sm" id="ex1" title="Proje talimatındaki örnek aralıklar">Örnek aralığı yükle</button><span class="spacer"></span><span class="muted" id="qinfo"></span></div>`;
   root.appendChild(card);
   const out = document.createElement('div'); out.id = 'sres'; root.appendChild(out);
@@ -979,6 +979,19 @@ function vSearch(root) {
   card.querySelector('#tolq')?.addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c) return; Q.tol = +c.dataset.t; ls.set('Q', Q); render(); });
   card.querySelector('#clr').onclick = () => { Q.v = {}; Q.r = {}; ls.set('Q', Q); lastResult = null; render(); };
   card.querySelector('#ex1').onclick = () => { Q.mode = 'rng'; Q.r = { oH: ['1.70', '2.00'], oD: ['3.00', '3.80'], oA: ['3.50', '5.00'], cH: ['1.60', '1.90'], cD: ['3.00', '4.00'], cA: ['3.50', '5.50'] }; ls.set('Q', Q); render(); };
+  const nearest = card.querySelector('#nearest');
+  if (nearest) {
+    const hint = card.querySelector('#qinfo');
+    hint.textContent = 'Benzerlik için MS 1/X/2 açılış ve kapanışını girin. Yalnız bu altı oran ve genel filtreler kullanılır.';
+    nearest.onclick = () => {
+      const values = SIX.map(k => Number(String(Q.v[k] ?? '').trim().replace(',', '.')));
+      if (!values.every(v => Number.isFinite(v) && v > 1)) {
+        hint.textContent = 'Altı MS oranının her biri 1’den büyük olmalı.';
+        return;
+      }
+      nearestSearch(values, out);
+    };
+  }
   card.querySelector('#go').onclick = () => { runSearch(); renderResult(out); out.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   if (lastResult) renderResult(out);
 }
@@ -988,7 +1001,33 @@ function conds() {
   else for (const k in Q.r) { const a = pf(Q.r[k][0]), b = pf(Q.r[k][1]); if (isFinite(a) || isFinite(b)) cs.push([k, isFinite(a) ? a - 1e-6 : -Infinity, isFinite(b) ? b + 1e-6 : Infinity]); }
   return cs;
 }
+const SIX = ['oH', 'oD', 'oA', 'cH', 'cD', 'cA'];
+function rankOdds(C, pool, target, before = Infinity) {
+  const scores = new Map();
+  for (const i of pool) {
+    if (!(C.dt[i] < before && C.fh[i] >= 0 && C.fa[i] >= 0)) continue;
+    let distance = 0;
+    for (let j = 0; j < SIX.length; j++) {
+      const value = C[SIX[j]][i];
+      if (!Number.isFinite(value) || value <= 1) { distance = Infinity; break; }
+      distance += Math.abs(Math.log(value / target[j]));
+    }
+    if (Number.isFinite(distance)) scores.set(i, 100 * Math.exp(-distance / SIX.length));
+  }
+  const idx = [...scores.keys()].sort((a, b) => scores.get(b) - scores.get(a) || C.dt[b] - C.dt[a]).slice(0, 50);
+  return { idx, scores };
+}
+function nearestSearch(target, out, before) {
+  const {idx, scores} = rankOdds(DB.cols, baseIdx(), target, before);
+  const fmt = values => values.map(x => x.toFixed(2)).join(' / ');
+  const label = fmt(target.slice(0, 3)) + ' → ' + fmt(target.slice(3)) + (before ? ' · ' + dateStr(before) + ' öncesi' : '');
+  lastResult = {idx, scores, label, cs: [], pool: scores.size, st: stats(idx)};
+  page = 0; sortKey = 'similarity'; sortDir = -1;
+  renderResult(out);
+  out.scrollIntoView({behavior: 'smooth', block: 'start'});
+}
 function runSearch() {
+  if (sortKey === 'similarity') { sortKey = 'dt'; sortDir = -1; }
   const cs = conds(), base = baseIdx(), C = DB.cols, arrs = cs.map(c => [C[c[0]], c[1], c[2]]), out = [];
   outer: for (const i of base) { for (const [a, lo, hi] of arrs) { const v = a[i]; if (!(v >= lo && v <= hi)) continue outer; } out.push(i); }
   lastResult = { idx: out, cs, pool: base.length, st: stats(out) }; page = 0;
@@ -1008,7 +1047,8 @@ function renderResult(out) {
   const lgs = Object.entries(st.lg).sort((a, b) => b[1] - a[1]).slice(0, 10);
   const small = n < 30;
   out.innerHTML = `
-  <div class="sec-title">Sonuçlar <span class="tag">${esc(cdesc)}</span></div>
+  <div class="sec-title">Sonuçlar <span class="tag">${esc(R.label || cdesc)}</span></div>
+  ${R.scores ? '<p class="muted">En yakın 50 maç · Her oranda küçük değerin büyük değere oranı alınır. Altı oranın geometrik ortalaması benzerlik yüzdesidir. Kazanma olasılığı göstermez.</p>' : ''}
   ${small ? `<div class="note" style="margin-bottom:12px"><b>Küçük örneklem (${n} maç).</b> Yüzdeler bu kadar az maçta çok oynaktır; güven aralıklarına bakın veya toleransı genişletin.</div>` : ''}
   <div class="grid g6">
     ${kpi('Eşleşen maç', NF(n), `Havuz: ${NF(R.pool)} · %${P(n, R.pool, 2)}`)}
@@ -1057,7 +1097,7 @@ function renderResult(out) {
 }
 function sortIdx(idx) {
   const C = DB.cols, a = Array.from(idx), k = sortKey;
-  const val = k === 'lg' ? i => DB.leagues[C.lg[i]].name : k === 'res' ? i => res(i) || '' : k === 'mv' ? i => mvPct(i, 'H') : i => C[k][i];
+  const val = k === 'similarity' ? i => lastResult.scores.get(i) : k === 'lg' ? i => DB.leagues[C.lg[i]].name : k === 'res' ? i => res(i) || '' : k === 'mv' ? i => mvPct(i, 'H') : i => C[k][i];
   a.sort((x, y) => { let p = val(x), q = val(y); if (typeof p === 'number' && isNaN(p)) return 1; if (typeof q === 'number' && isNaN(q)) return -1; return (p > q ? 1 : p < q ? -1 : 0) * sortDir; });
   return a;
 }
@@ -1067,9 +1107,9 @@ function renderMatchTable(el, idx) {
   const PS = 50, sorted = sortIdx(idx), pages = Math.max(1, Math.ceil(sorted.length / PS)); if (page >= pages) page = 0;
   const C = DB.cols, rows = sorted.slice(page * PS, page * PS + PS);
   const th = (k, l, n) => `<th class="${n ? 'n' : ''}" data-s="${k}">${l}${sortKey === k ? (sortDir > 0 ? ' ▲' : ' ▼') : ''}</th>`;
-  el.innerHTML = `<div class="tw"><table><thead><tr>${th('dt', 'Tarih')}${th('lg', 'Lig')}<th>Maç</th>${th('res', 'MS')}<th class="n">İY</th>
+  el.innerHTML = `<div class="tw"><table><thead><tr>${lastResult.scores ? th('similarity', 'Benzerlik', 1) : ''}${th('dt', 'Tarih')}${th('lg', 'Lig')}<th>Maç</th>${th('res', 'MS')}<th class="n">İY</th>
     ${th('oH', '1 Aç*', 1)}${th('cH', '1 Kap', 1)}${th('oD', 'X Aç*', 1)}${th('cD', 'X Kap', 1)}${th('oA', '2 Aç*', 1)}${th('cA', '2 Kap', 1)}${th('oO', '2.5Ü', 1)}<th>Güven</th></tr></thead><tbody>
-    ${rows.map(i => { const r = res(i); return `<tr class="click" data-i="${i}"><td class="mono">${dateStr(C.dt[i])}</td><td>${esc(DB.leagues[C.lg[i]].name)}</td>
+    ${rows.map(i => { const r = res(i); return `<tr class="click" data-i="${i}">${lastResult.scores ? `<td class="n"><b>%${lastResult.scores.get(i).toFixed(2)}</b></td>` : ''}<td class="mono">${dateStr(C.dt[i])}</td><td>${esc(DB.leagues[C.lg[i]].name)}</td>
       <td>${esc(DB.teams[C.ht[i]])} – ${esc(DB.teams[C.at[i]])}</td><td>${r ? `<span class="res ${r}">${RK[r]}</span> <span class="mono">${C.fh[i]}-${C.fa[i]}</span>` : '–'}</td>
       <td class="n">${C.hh[i] >= 0 ? C.hh[i] + '-' + C.ha[i] : '–'}</td>
       <td class="n">${F2(C.oH[i])}</td><td class="n">${F2(C.cH[i])} ${mvHtml(i, 'H')}</td><td class="n">${F2(C.oD[i])}</td><td class="n">${F2(C.cD[i])} ${mvHtml(i, 'D')}</td>
@@ -1077,7 +1117,7 @@ function renderMatchTable(el, idx) {
       <td><span class="tag ${REL[C.rel[i]][1]}">${C.rel[i] === 2 ? 'B365 ✓' : C.rel[i] === 1 ? 'beyan' : '?'}</span></td></tr>`; }).join('')}
     </tbody></table></div>
     <div class="pager"><span>${NF(sorted.length)} maç · sayfa ${page + 1}/${pages}</span><button class="btn sm" data-p="-1">‹</button><button class="btn sm" data-p="1">›</button></div>`;
-  el.querySelectorAll('th[data-s]').forEach(t => t.onclick = () => { const k = t.dataset.s; if (sortKey === k) sortDir *= -1; else { sortKey = k; sortDir = k === 'dt' ? -1 : 1; } renderMatchTable(el, idx); });
+  el.querySelectorAll('th[data-s]').forEach(t => t.onclick = () => { const k = t.dataset.s; if (sortKey === k) sortDir *= -1; else { sortKey = k; sortDir = ['dt','similarity'].includes(k) ? -1 : 1; } renderMatchTable(el, idx); });
   el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { page = Math.min(pages - 1, Math.max(0, page + +b.dataset.p)); renderMatchTable(el, idx); });
   el.querySelectorAll('tr[data-i]').forEach(tr => tr.onclick = () => matchModal(+tr.dataset.i));
 }
@@ -1101,9 +1141,15 @@ function matchModal(i) {
       ${!isNaN(C.ahL[i]) || !isNaN(C.cahL[i]) ? `<span>Asya H. (ev): <b class="mono">${isNaN(C.ahL[i]) ? '–' : (C.ahL[i] > 0 ? '+' : '') + C.ahL[i]} @ ${F2(C.ahH[i])}/${F2(C.ahA[i])} → ${isNaN(C.cahL[i]) ? '–' : (C.cahL[i] > 0 ? '+' : '') + C.cahL[i]} @ ${F2(C.cahH[i])}/${F2(C.cahA[i])}</b></span>` : ''}
       ${['iH', 'iD', 'iA', 'kY', 'kN'].filter(k => !isNaN(C[k][i])).map(k => `<span>${FIELD[k]}: <b class="mono">${F2(C[k][i])}</b></span>`).join('')}</div>
     <div class="note info" style="margin-top:12px">Kaynak: <b>${esc(src?.name)}</b> ${src?.url ? `· <a href="${esc(src.url)}" target="_blank" rel="noopener">bağlantı</a>` : ''} · <span class="tag ${REL[C.rel[i]][1]}">${REL[C.rel[i]][0]}</span></div>
-    <div class="row" style="margin-top:12px"><button class="btn pri" id="msim">Bu oranlara benzer maçları bul</button></div>`;
+    <div class="row" style="margin-top:12px"><button class="btn pri" id="msim">Bu oranlara benzer maçları bul</button>${SIX.every(k => C[k][i] > 1) ? '<button class="btn" id="mrank">Önceki en benzer 50 maç</button>' : ''}</div>`;
   $('#modal').classList.add('on');
   $('#mx').onclick = () => $('#modal').classList.remove('on');
+  $('#mrank')?.addEventListener('click', () => {
+    const target = SIX.map(k => C[k][i]);
+    Q.mode = 'tol'; Q.v = Object.fromEntries(SIX.map((k, j) => [k, target[j].toFixed(2)]));
+    ls.set('Q', Q); $('#modal').classList.remove('on'); VIEW = 'search'; location.hash = 'search';
+    lastResult = null; render(); nearestSearch(target, $('#sres'), C.dt[i]);
+  });
   $('#msim').onclick = () => { Q.mode = 'tol'; Q.v = {}; for (const k of ['oH', 'oD', 'oA', 'cH', 'cD', 'cA']) if (!isNaN(C[k][i])) Q.v[k] = (+C[k][i].toFixed(2)).toString(); ls.set('Q', Q); $('#modal').classList.remove('on'); VIEW = 'search'; location.hash = 'search'; render(); runSearch(); renderResult($('#sres')); };
 }
 $('#modal').onclick = e => { if (e.target.id === 'modal') e.target.classList.remove('on'); };
