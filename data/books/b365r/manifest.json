@@ -370,17 +370,17 @@
    "sha": "1b763253d2"
   },
   "N1": {
-   "matches": 216,
+   "matches": 236,
    "first": "2026-01-17",
    "last": "2026-12-06",
    "coverage": {
-    "n": 216,
+    "n": 236,
     "pre1x2": 100.0,
     "close1x2": 100.0,
     "ht": 100.0,
     "ft": 100.0,
-    "ou": 44.4,
-    "closeOU": 44.4
+    "ou": 49.2,
+    "closeOU": 49.2
    },
    "seasons": {
     "2025/26": {
@@ -393,7 +393,7 @@
      "closeOU": 1.6
     },
     "2026/27": {
-     "n": 94,
+     "n": 114,
      "pre1x2": 100.0,
      "close1x2": 100.0,
      "ht": 100.0,
@@ -407,21 +407,21 @@
    "source": "OddsPapi oran geçmişi + football-data sonuçları",
    "source_url": "https://oddspapi.io",
    "type": "main",
-   "bytes": 24116,
-   "sha": "b343e07331"
+   "bytes": 26325,
+   "sha": "51a83b74f4"
   },
   "P1": {
-   "matches": 172,
+   "matches": 186,
    "first": "2026-03-20",
    "last": "2026-12-07",
    "coverage": {
-    "n": 172,
+    "n": 186,
     "pre1x2": 100.0,
     "close1x2": 100.0,
     "ht": 100.0,
     "ft": 100.0,
-    "ou": 57.0,
-    "closeOU": 57.0
+    "ou": 60.2,
+    "closeOU": 60.2
    },
    "seasons": {
     "2025/26": {
@@ -434,13 +434,13 @@
      "closeOU": 0.0
     },
     "2026/27": {
-     "n": 99,
+     "n": 113,
      "pre1x2": 100.0,
      "close1x2": 100.0,
      "ht": 100.0,
      "ft": 100.0,
-     "ou": 99.0,
-     "closeOU": 99.0
+     "ou": 99.1,
+     "closeOU": 99.1
     }
    },
    "country": "Portekiz",
@@ -448,8 +448,8 @@
    "source": "OddsPapi oran geçmişi + football-data sonuçları",
    "source_url": "https://oddspapi.io",
    "type": "main",
-   "bytes": 18891,
-   "sha": "52d4c2ae51"
+   "bytes": 20434,
+   "sha": "df3858ecdc"
   }
  },
  "book": "b365r",
@@ -476,14 +476,14 @@
   "cU"
  ],
  "schema": 3,
- "generated_at": "2026-12-12T12:46:40Z",
- "total_matches": 2953,
+ "generated_at": "2026-12-12T12:59:05Z",
+ "total_matches": 2987,
  "last_run": {
-  "added": 407,
+  "added": 36,
   "dup": 0,
   "files": 11,
-  "skipped_no_b365": 76,
-  "queue": 120
+  "skipped_no_b365": 78,
+  "queue": 84
  },
  "field_notes": {
   "oH/oD/oA": "Bet365 GERÇEK açılış: OddsPapi oran geçmişindeki ilk oran.",
