@@ -655,6 +655,47 @@
    "type": "main",
    "bytes": 31981,
    "sha": "97aaa334b1"
+  },
+  "E3": {
+   "matches": 258,
+   "first": "2026-01-17",
+   "last": "2026-09-19",
+   "coverage": {
+    "n": 258,
+    "pre1x2": 100.0,
+    "close1x2": 100.0,
+    "ht": 100.0,
+    "ft": 100.0,
+    "ou": 29.1,
+    "closeOU": 29.1
+   },
+   "seasons": {
+    "2025/26": {
+     "n": 183,
+     "pre1x2": 100.0,
+     "close1x2": 100.0,
+     "ht": 100.0,
+     "ft": 100.0,
+     "ou": 0.0,
+     "closeOU": 0.0
+    },
+    "2026/27": {
+     "n": 75,
+     "pre1x2": 100.0,
+     "close1x2": 100.0,
+     "ht": 100.0,
+     "ft": 100.0,
+     "ou": 100.0,
+     "closeOU": 100.0
+    }
+   },
+   "country": "İngiltere",
+   "name": "League Two",
+   "source": "OddsPapi oran geçmişi + football-data sonuçları",
+   "source_url": "https://oddspapi.io",
+   "type": "main",
+   "bytes": 28799,
+   "sha": "86b20f1cb4"
   }
  },
  "book": "b365r",
@@ -681,14 +722,14 @@
   "cU"
  ],
  "schema": 3,
- "generated_at": "2026-12-12T18:29:07Z",
- "total_matches": 3902,
+ "generated_at": "2026-12-12T20:45:35Z",
+ "total_matches": 4160,
  "last_run": {
   "added": 306,
   "dup": 0,
-  "files": 16,
-  "skipped_no_b365": 252,
-  "queue": 415
+  "files": 17,
+  "skipped_no_b365": 296,
+  "queue": 452
  },
  "field_notes": {
   "oH/oD/oA": "Bet365 GERÇEK açılış: OddsPapi oran geçmişindeki ilk oran.",
