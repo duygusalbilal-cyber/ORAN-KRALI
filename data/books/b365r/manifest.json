@@ -532,6 +532,88 @@
    "type": "main",
    "bytes": 15581,
    "sha": "182688e50a"
+  },
+  "F2": {
+   "matches": 160,
+   "first": "2026-01-16",
+   "last": "2026-10-17",
+   "coverage": {
+    "n": 160,
+    "pre1x2": 100.0,
+    "close1x2": 100.0,
+    "ht": 100.0,
+    "ft": 100.0,
+    "ou": 44.4,
+    "closeOU": 44.4
+   },
+   "seasons": {
+    "2025/26": {
+     "n": 89,
+     "pre1x2": 100.0,
+     "close1x2": 100.0,
+     "ht": 100.0,
+     "ft": 100.0,
+     "ou": 0.0,
+     "closeOU": 0.0
+    },
+    "2026/27": {
+     "n": 71,
+     "pre1x2": 100.0,
+     "close1x2": 100.0,
+     "ht": 100.0,
+     "ft": 100.0,
+     "ou": 100.0,
+     "closeOU": 100.0
+    }
+   },
+   "country": "Fransa",
+   "name": "Ligue 2",
+   "source": "OddsPapi oran geçmişi + football-data sonuçları",
+   "source_url": "https://oddspapi.io",
+   "type": "main",
+   "bytes": 17101,
+   "sha": "ee97751260"
+  },
+  "I2": {
+   "matches": 149,
+   "first": "2026-03-17",
+   "last": "2026-10-18",
+   "coverage": {
+    "n": 149,
+    "pre1x2": 100.0,
+    "close1x2": 100.0,
+    "ht": 100.0,
+    "ft": 100.0,
+    "ou": 46.3,
+    "closeOU": 46.3
+   },
+   "seasons": {
+    "2025/26": {
+     "n": 80,
+     "pre1x2": 100.0,
+     "close1x2": 100.0,
+     "ht": 100.0,
+     "ft": 100.0,
+     "ou": 0.0,
+     "closeOU": 0.0
+    },
+    "2026/27": {
+     "n": 69,
+     "pre1x2": 100.0,
+     "close1x2": 100.0,
+     "ht": 100.0,
+     "ft": 100.0,
+     "ou": 100.0,
+     "closeOU": 100.0
+    }
+   },
+   "country": "İtalya",
+   "name": "Serie B",
+   "source": "OddsPapi oran geçmişi + football-data sonuçları",
+   "source_url": "https://oddspapi.io",
+   "type": "main",
+   "bytes": 16188,
+   "sha": "8e69c919c2"
   }
  },
  "book": "b365r",
@@ -558,14 +640,14 @@
   "cU"
  ],
  "schema": 3,
- "generated_at": "2026-12-12T14:02:21Z",
- "total_matches": 3303,
+ "generated_at": "2026-12-12T16:29:58Z",
+ "total_matches": 3612,
  "last_run": {
-  "added": 438,
+  "added": 351,
   "dup": 0,
-  "files": 13,
-  "skipped_no_b365": 200,
-  "queue": 13
+  "files": 15,
+  "skipped_no_b365": 239,
+  "queue": 279
  },
  "field_notes": {
   "oH/oD/oA": "Bet365 GERÇEK açılış: OddsPapi oran geçmişindeki ilk oran.",
