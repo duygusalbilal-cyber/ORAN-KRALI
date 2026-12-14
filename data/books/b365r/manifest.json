@@ -968,14 +968,14 @@
   "cU"
  ],
  "schema": 3,
- "generated_at": "2026-12-14T21:42:30Z",
+ "generated_at": "2026-12-14T23:50:06Z",
  "total_matches": 5477,
  "last_run": {
-  "added": 4,
+  "added": 6,
   "dup": 0,
   "files": 23,
-  "skipped_no_b365": 636,
-  "queue": 0
+  "skipped_no_b365": 641,
+  "queue": 1
  },
  "field_notes": {
   "oH/oD/oA": "Bet365 GERÇEK açılış: OddsPapi oran geçmişindeki ilk oran.",
