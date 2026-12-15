@@ -8,22 +8,22 @@ function oddsVector(v){
  return v.map(x=>1/x/sum);
 }
 function htPool(c,n,cut,closing=false){
- const codes=[],indices=[],prices=[],counts=Array(9).fill(0);
+ const codes=[],indices=[],prices=[],raw=[],counts=Array(9).fill(0);
  for(let i=0;i<n;i++){
   if(c.src[i]>3||c.rel[i]!==2||c.dt[i]>=cut||c.hh[i]<0||c.ha[i]<0||c.fh[i]<c.hh[i]||c.fa[i]<c.ha[i])continue;
   let v=[c.cH[i],c.cD[i],c.cA[i]];
   if(!closing&&!validOdds(v))v=[c.oH[i],c.oD[i],c.oA[i]];
   if(!validOdds(v))continue;
   const k=htCodes.indexOf(halfResult(c.hh[i],c.ha[i])+'/'+halfResult(c.fh[i],c.fa[i]));
-  counts[k]++;codes.push(k);indices.push(i);prices.push(...oddsVector(v));
+  counts[k]++;codes.push(k);indices.push(i);prices.push(...oddsVector(v));raw.push(...v.map(x=>Math.round(x*100)));
  }
- return {counts,codes,indices,prices};
+ return {counts,codes,indices,prices,raw};
 }
 function htCompare(pool,odds,tol,keep=false){
- const [h,d,a]=oddsVector(odds),counts=Array(9).fill(0),rows=[];
+ const [h,d,a]=tol===0?odds.map(x=>Math.round(x*100)):oddsVector(odds),counts=Array(9).fill(0),rows=[];
  let n=0;
  for(let i=0,j=0;i<pool.codes.length;i++,j+=3){
-  const v=pool.prices;
+  const v=tol===0?pool.raw:pool.prices;
   if(Math.abs(v[j]-h)>tol||Math.abs(v[j+1]-d)>tol||Math.abs(v[j+2]-a)>tol)continue;
   counts[pool.codes[i]]++;n++;if(keep)rows.push(pool.indices[i]);
  }
@@ -56,7 +56,8 @@ async function surpriseView(root){
  const [live,files]=await Promise.allSettled([read('data/live/fixtures.json'),read('data/fixtures.json')]);
  if(!el.isConnected)return;
  const fx={...(files.value||{rows:[]}),live:live.value||{rows:[]}};
- const now=Date.now(),fixtures=htFixtures(fx,now),days=[trDay(now),trDay(now+86400000)];
+ let fixtures=htFixtures(fx,Date.now());
+ const now=Date.now(),days=[trDay(now),trDay(now+86400000)];
  const stamp=t=>t&&Number.isFinite(Date.parse(t))?new Date(t).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul',dateStyle:'short',timeStyle:'short'}):'—';
  const pct=(k,n)=>n?'%'+(100*k/n).toFixed(2).replace('.',','):'—';
  const top=(arr,len)=>arr.slice(0,len).reduce((best,v,k)=>v>arr[best]?k:best,0);
@@ -64,11 +65,11 @@ async function surpriseView(root){
  el.innerHTML=`<div class="r-hero"><div><small>BET365　/　İLK YARI → MAÇ SONU</small><h2>Sürpriz İY/MS</h2><p>1 ev sahibi, 0 beraberlik, 2 deplasman. Örneğin 2/1, deplasmanın önde kapattığı ilk yarıdan sonra ev sahibinin maçı kazanmasıdır.</p></div><div><strong>${NF(DB.n)}</strong>arşiv kaydı</div></div>
  <div class="card"><div class="hubLinks" id="htDays">${days.map((d,i)=>`<button class="btn" data-day="${i}">${i?'Yarın':'Bugün'} · ${d.slice(8)}.${d.slice(5,7)} (${fixtures.filter(f=>f.day===i).length})</button>`).join('')}<button class="btn" data-day="2">İki gün</button><button class="btn" id="htRefresh">↻ Yenile</button></div>
  <div class="r-fields"><label>Sonuç<select id="htPick"><option value="-1">En sık sürpriz</option>${htCodes.map((v,i)=>`<option value="${i}">${v}</option>`).join('')}</select></label>
- <label>Fark (yüzde puan)<select id="htTol">${[1,2,3,5,8].map(t=>`<option value="${t}" ${t===3?'selected':''}>±${t}</option>`).join('')}</select></label>
+ <label>Fark<select id="htTol"><option value="0" selected>Birebir oranlar</option>${[1,2,3,5,8].map(t=>`<option value="${t}">±${t} yüzde puan</option>`).join('')}</select></label>
  <label>Durum<select id="htState"><option value="next">Başlamamış</option><option value="all">Tüm bülten</option></select></label>
  <label>Arşiv fiyatı<select id="htCost"><option value="best">Son mevcut</option><option value="close">Sadece kapanış</option></select></label>
  <label>Örneklem<select id="htMin"><option value="0">Hepsi</option><option>50</option><option>100</option><option>500</option></select></label></div>
- <p>Türkiye saati · Bülten güncellemeleri　OddsPapi ${stamp(fx.live.generated_at)}　/　Football-Data ${stamp(fx.generated_at)}. Anlık yayın değildir.</p>
+ <p>Türkiye saati · Bülten güncellemeleri　OddsPapi <span id="htStamp">${stamp(fx.live.generated_at)}</span>　/　Football-Data ${stamp(fx.generated_at)}. Bülten dakikada bir kontrol edilir. Oran saatleri maç bazındadır.</p>
  ${live.status==='rejected'||files.status==='rejected'?'<p role="alert">Bir veya daha fazla bülten yüklenemedi. Liste eksik olabilir.</p>':''}
  <div id="htResults"></div></div>`;
  let day=2;
@@ -100,7 +101,7 @@ async function surpriseView(root){
   <div class="htMatrix">${pool.counts.slice(0,4).map((v,i)=>`<button class="btn" data-focus="${i}">${htCodes[i]}　${pct(v,total)}</button>`).join('')}</div>
   <p>Her maçta 2/1, 1/2, 2/0 ve 1/0 arasından en sık görülen veya seçtiğin sonuç gösterilir. Sıralama geçmiş sıklığa göredir. 50’den az örnek en altta. Maça dokunarak dokuz sonucu incele.</p>
   ${ranked.map(detail).join('')||'<div class="empty">Bu filtrede maç yok. Tüm bülteni veya diğer günü seçebilirsin.</div>'}
-  <p>Yalnızca bugünden önce İY ve MS skorları bulunan arşiv maçları kullanılır. Bet365 1X2 ters oranları toplamlarına bölünür. Üç olasılık da seçilen fark içinde olmalıdır. Ligler birlikte taranır. Son mevcut modunda kapanış yoksa referans fiyatı kullanılır. Yüzdeler geçmiş sıklıklardır, tahmin garantisi vermez.</p>`;
+  <p>Yalnızca bugünden önce İY ve MS skorları bulunan arşiv maçları kullanılır. ${tol===0?'Birebir eşleşmede Bet365 1, X ve 2 oranlarının üçü de iki ondalık basamakta aynı olmalıdır.':'Bet365 1X2 ters oranları toplamlarına bölünür. Üç olasılık da seçilen fark içinde olmalıdır.'} Ligler birlikte taranır. Son mevcut modunda kapanış yoksa referans fiyatı kullanılır. Yüzdeler geçmiş sıklıklardır, tahmin garantisi vermez.</p>`;
   el.querySelectorAll('[data-focus]').forEach(b=>b.onclick=()=>{$('#htPick').value=b.dataset.focus;draw()});
   el.querySelectorAll('.htCard').forEach((card,i)=>card.ontoggle=()=>{
    const box=card.querySelector('.htExamples');
@@ -113,6 +114,20 @@ async function surpriseView(root){
  }
  el.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{day=+b.dataset.day;draw()});
  el.querySelectorAll('select').forEach(s=>s.onchange=draw);
+ el.refreshLive=live=>{
+  if(trDay(Date.now())!==days[0])return surpriseView(root);
+  const open=new Set([...el.querySelectorAll('details[open] h3')].map(h=>h.textContent));
+  fx.live=live;
+  fixtures=htFixtures(fx,Date.now());
+  $('#htStamp').textContent=stamp(live.generated_at);
+  el.querySelectorAll('[data-day]').forEach(b=>{
+   const d=+b.dataset.day;
+   if(d<2)b.textContent=b.textContent.split(' (')[0]+' ('+fixtures.filter(f=>f.day===d).length+')';
+  });
+  draw();
+  el.querySelectorAll('details h3').forEach(h=>{if(open.has(h.textContent))h.closest('details').open=true});
+ };
+ el.version=fx.live.generated_at;
  $('#htRefresh').onclick=()=>surpriseView(root);
  draw();
 }

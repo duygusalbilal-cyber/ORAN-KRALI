@@ -27,3 +27,9 @@ for(const [i,code] of api.htCodes.entries()){
  const result=api.halfResult(+(h===1),+(h===2))+'/'+api.halfResult(+(a===1),+(a===2))
  assert.equal(result,code)
 }
+const exact={codes:[0,1,2],indices:[7,8,9],raw:[200,300,400,200,300,401,300,450,600]}
+assert.deepEqual([...api.htCompare(exact,[2,3,4],0,true).rows],[7])
+assert.equal(api.htCompare(exact,[2,3,4.02],0).n,0)
+const i=pool.indices[0]
+const sample=['H','D','A'].map(k=>c[(c.cH[i]>1&&c.cD[i]>1&&c.cA[i]>1?'c':'o')+k][i])
+assert.ok(api.htCompare(pool,sample,0,true).rows.includes(i))
