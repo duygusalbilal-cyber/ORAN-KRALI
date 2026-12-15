@@ -7278,11 +7278,11 @@
   "cahH",
   "cahA"
  ],
- "generated_at": "2026-12-15T13:52:36Z",
+ "generated_at": "2026-12-15T16:32:58Z",
  "total_matches": 191842,
  "last_run": {
-  "added": 50,
-  "dup": 16827,
+  "added": 0,
+  "dup": 16877,
   "filled": 0,
   "corrected": 0,
   "skipped_no_odds": 58442,
@@ -7304,7 +7304,7 @@
   "url": "https://www.football-data.co.uk/fixtures.csv",
   "matches": 9,
   "with_odds": 9,
-  "at": "2026-12-15T13:52:36Z"
+  "at": "2026-12-15T16:32:58Z"
  },
  "schema": 3,
  "book": "b365",
