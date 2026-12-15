@@ -17,7 +17,8 @@ BOOKMAKER = "bet365"
 MONTHLY_CAP = 235          # 250'lik ücretsiz kotadan güvenlik payı
 MAX_TOURNAMENTS = 25       # sabah: 5 istek x 5 turnuva
 EVENING_MAX_CALLS = 1      # akşam: 1 istek (en yakın 5 turnuvanın kapanışa yakın oranı)
-EVENING = "--evening" in sys.argv
+NEAR = "--near" in sys.argv
+EVENING = NEAR or "--evening" in sys.argv
 PER_CALL = 5
 
 # Öncelik: (kategori, turnuva adı) için anahtar kelimeler. İlk eşleşen daha önce alınır.
@@ -226,8 +227,19 @@ def main():
         return
     ap = os.path.join(OUT, "archive.json")   # arşiv işinin harcadığı istekler de kotaya sayılır
     arc_calls = (json.load(open(ap, encoding="utf-8")).get("calls", {}).get(month, 0)) if os.path.exists(ap) else 0
-    if st.get("calls_month", 0) + arc_calls + (3 if EVENING else 7) > MONTHLY_CAP:
-        save("Aylık kota sınırına yaklaşıldı - bu ay için durduruldu")
+    import calendar
+    today = now().date()
+    days = calendar.monthrange(today.year, today.month)[1] - today.day
+    available = MONTHLY_CAP - st.get("calls_month", 0) - arc_calls
+    if NEAR:
+        if not st.get("sportId") or available <= 4 * days + (4 if now().hour < 15 else 0):
+            return
+        if st.get("near_day") != str(today):
+            st.update(near_day=str(today), near_count=0)
+        if st["near_count"] >= min(3, max(1, available // (days + 1) - 4)):
+            return
+    elif available < (1 if EVENING else 7):
+        print("Kota koruması")
         return
 
     # 1) Futbol sportId (bir kez)
@@ -281,7 +293,7 @@ def main():
     prev_rows = {r["id"]: r for r in prev.get("rows", []) if r.get("id")}
     if EVENING:
         # Sadece önümüzdeki 8 saatte maçı olan turnuvalar: kapanışa yakın son oranı yakalamak için
-        soon = now() + datetime.timedelta(hours=8)
+        soon = now() + datetime.timedelta(minutes=25 if NEAR else 480)
         tids = []
         for r in prev_rows.values():
             try:
@@ -289,12 +301,21 @@ def main():
             except Exception:
                 continue
             if now() < t0 <= soon and r.get("tid") and r["tid"] not in tids:
+                if NEAR and r.get("lastAt") and (now() - datetime.datetime.fromisoformat(r["lastAt"].replace("Z","+00:00"))).total_seconds() < 480:
+                    continue
                 tids.append(r["tid"])
         tinfo = {str(t["tournamentId"]): t for t in st.get("chosen", []) if str(t["tournamentId"]) in tids}
-        ids = list(tinfo)[:EVENING_MAX_CALLS * PER_CALL]
+        ids = [k for k in tids if k in tinfo][:EVENING_MAX_CALLS * PER_CALL]
+        if NEAR:
+            if not ids:
+                return
+            st["near_count"] += 1
         if not ids:
             save("Akşam: önümüzdeki 8 saatte maç yok - istek harcanmadı")
             return
+    elif st.get("chosen") and today.weekday() != 0:
+        tinfo = {str(t["tournamentId"]): t for t in st["chosen"]}
+        ids = list(tinfo)
     else:
         j, code = get("tournaments", sportId=sport)
         tours = [t for t in as_list(j) if isinstance(t, dict)]
@@ -317,6 +338,11 @@ def main():
         tinfo = {str(t["tournamentId"]): t for t in chosen}
         ids = list(tinfo)
 
+    if not EVENING and ids:
+        # Rotate batches across days while reserving evening and kickoff requests.
+        limit = min(5, max(1, available // (days + 1) - 2 - calls))
+        offset = today.toordinal() * PER_CALL % len(ids)
+        ids = (ids[offset:] + ids[:offset])[:limit * PER_CALL]
     # 4) Oranlar: 5'er turnuva → anlık görüntü
     snap, errors = {}, []
     stamp = now().strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -349,7 +375,9 @@ def main():
         try:
             started = datetime.datetime.fromisoformat(x["start"].replace("Z", "+00:00")) <= now()
         except Exception:
-            started = False
+            continue
+        if started:
+            continue
         od = x["od"]
         latest = {"cH": od.get("oH"), "cD": od.get("oD"), "cA": od.get("oA"), "cO": od.get("oO"), "cU": od.get("oU"), "ckY": od.get("kY"), "ckN": od.get("kN")}
         r = rows.get(fid)
@@ -379,7 +407,7 @@ def main():
         except Exception:
             return False
     out = sorted((r for r in rows.values() if keep(r)), key=lambda r: r.get("start", ""))
-    json.dump({"generated_at": stamp, "source": "OddsPapi", "bookmaker": BOOKMAKER, "mode": "evening" if EVENING else "morning",
+    json.dump({"generated_at": stamp, "source": "OddsPapi", "bookmaker": BOOKMAKER, "mode": "near" if NEAR else "evening" if EVENING else "morning",
                "tournaments": [f"{t.get('categoryName')} - {t.get('tournamentName')}" for t in st.get("chosen", [])], "rows": out},
               open(fpath, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     if errors:
