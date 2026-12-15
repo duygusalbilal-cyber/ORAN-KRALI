@@ -1,0 +1,35 @@
+name: Bet365 maç öncesi takip
+on:
+  push:
+    paths: ["scripts/watch.py", ".github/workflows/watch.yml"]
+    branches: [main]
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: prematch-watch
+  cancel-in-progress: false
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bet365 geçmişini kontrol et
+        env:
+          ODDSPAPI_KEY: ${{ secrets.ODDSPAPI_KEY }}
+        run: python3 scripts/watch.py
+      - name: Güncellemeleri yayımla
+        run: |
+          git config user.name odds-data-bot
+          git config user.email odds-data-bot@users.noreply.github.com
+          if test -f data/live/watch.json; then
+            git add data/live/watch.json
+            if ! git diff --cached --quiet; then
+              git commit -m "Bet365 maç öncesi oran takibi"
+              git pull --rebase origin main
+              git push
+            fi
+          fi
