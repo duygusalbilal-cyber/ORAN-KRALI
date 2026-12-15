@@ -1,11 +1,11 @@
 {
- "generated_at": "2026-12-15T10:10:18Z",
+ "generated_at": "2026-12-15T13:52:36Z",
  "summary": {
   "files": 60,
   "errors": 0,
   "books": {
    "b365": {
-    "added": 0,
+    "added": 50,
     "dup": 16827,
     "filled": 0,
     "corrected": 0,
@@ -16,14 +16,14 @@
     "dup": 10919,
     "filled": 0,
     "corrected": 0,
-    "skipped_no_odds": 64350
+    "skipped_no_odds": 64400
    },
    "bv": {
     "added": 0,
     "dup": 10907,
     "filled": 0,
     "corrected": 0,
-    "skipped_no_odds": 64362
+    "skipped_no_odds": 64412
    }
   }
  },
@@ -472,21 +472,21 @@
    "url": "https://www.football-data.co.uk/new/ARG.csv",
    "status": "ok",
    "odds_rows": {
-    "b365": 703,
+    "b365": 704,
     "bw": 0,
     "bv": 0
    },
-   "rows": 6489
+   "rows": 6490
   },
   {
    "url": "https://www.football-data.co.uk/new/AUT.csv",
    "status": "ok",
    "odds_rows": {
-    "b365": 270,
+    "b365": 276,
     "bw": 0,
     "bv": 0
    },
-   "rows": 2728
+   "rows": 2734
   },
   {
    "url": "https://www.football-data.co.uk/new/BRA.csv",
@@ -542,51 +542,51 @@
    "url": "https://www.football-data.co.uk/new/JPN.csv",
    "status": "ok",
    "odds_rows": {
-    "b365": 307,
+    "b365": 317,
     "bw": 0,
     "bv": 0
    },
-   "rows": 4700
+   "rows": 4710
   },
   {
    "url": "https://www.football-data.co.uk/new/MEX.csv",
    "status": "ok",
    "odds_rows": {
-    "b365": 467,
+    "b365": 468,
     "bw": 0,
     "bv": 0
    },
-   "rows": 4821
+   "rows": 4822
   },
   {
    "url": "https://www.football-data.co.uk/new/NOR.csv",
    "status": "ok",
    "odds_rows": {
-    "b365": 333,
+    "b365": 341,
     "bw": 0,
     "bv": 0
    },
-   "rows": 3614
+   "rows": 3622
   },
   {
    "url": "https://www.football-data.co.uk/new/POL.csv",
    "status": "ok",
    "odds_rows": {
-    "b365": 425,
+    "b365": 434,
     "bw": 0,
     "bv": 0
    },
-   "rows": 4233
+   "rows": 4242
   },
   {
    "url": "https://www.football-data.co.uk/new/ROU.csv",
    "status": "ok",
    "odds_rows": {
-    "b365": 426,
+    "b365": 433,
     "bw": 0,
     "bv": 0
    },
-   "rows": 4326
+   "rows": 4333
   },
   {
    "url": "https://www.football-data.co.uk/new/RUS.csv",
@@ -612,21 +612,21 @@
    "url": "https://www.football-data.co.uk/new/SWZ.csv",
    "status": "ok",
    "odds_rows": {
-    "b365": 305,
+    "b365": 311,
     "bw": 0,
     "bv": 0
    },
-   "rows": 2771
+   "rows": 2777
   },
   {
    "url": "https://www.football-data.co.uk/new/USA.csv",
    "status": "ok",
    "odds_rows": {
-    "b365": 697,
+    "b365": 699,
     "bw": 0,
     "bv": 0
    },
-   "rows": 6351
+   "rows": 6353
   }
  ]
 }

@@ -4001,9 +4001,9 @@
  "fixtures": {
   "status": "ok",
   "url": "https://www.football-data.co.uk/fixtures.csv",
-  "matches": 184,
-  "with_odds": 183,
-  "at": "2026-12-15T10:10:18Z"
+  "matches": 9,
+  "with_odds": 9,
+  "at": "2026-12-15T13:52:36Z"
  },
  "book": "bw",
  "book_name": "bwin (Bet&Win)",
@@ -4025,17 +4025,17 @@
   "cA"
  ],
  "schema": 3,
- "generated_at": "2026-12-15T10:10:18Z",
+ "generated_at": "2026-12-15T13:52:36Z",
  "total_matches": 168865,
  "last_run": {
   "added": 0,
   "dup": 10919,
   "filled": 0,
   "corrected": 0,
-  "skipped_no_odds": 64350,
+  "skipped_no_odds": 64400,
   "files": 60,
   "errors": 0,
-  "skipped_no_b365": 64350
+  "skipped_no_b365": 64400
  },
  "field_notes": {
   "oH/oD/oA": "Bet&Win (bwin) BWH/BWD/BWA - erken (pre-closing) oran.",

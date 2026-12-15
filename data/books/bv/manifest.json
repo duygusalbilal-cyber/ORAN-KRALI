@@ -3700,9 +3700,9 @@
  "fixtures": {
   "status": "ok",
   "url": "https://www.football-data.co.uk/fixtures.csv",
-  "matches": 184,
-  "with_odds": 183,
-  "at": "2026-12-15T10:10:18Z"
+  "matches": 9,
+  "with_odds": 8,
+  "at": "2026-12-15T13:52:36Z"
  },
  "book": "bv",
  "book_name": "BetVictor",
@@ -3724,17 +3724,17 @@
   "cA"
  ],
  "schema": 3,
- "generated_at": "2026-12-15T10:10:18Z",
+ "generated_at": "2026-12-15T13:52:36Z",
  "total_matches": 157054,
  "last_run": {
   "added": 0,
   "dup": 10907,
   "filled": 0,
   "corrected": 0,
-  "skipped_no_odds": 64362,
+  "skipped_no_odds": 64412,
   "files": 60,
   "errors": 0,
-  "skipped_no_b365": 64362
+  "skipped_no_b365": 64412
  },
  "field_notes": {
   "oH/oD/oA": "BetVictor BVH/BVD/BVA - erken oran; eski sezonlarda VC Bet (BetVictor'un eski adı) VCH/VCD/VCA.",
