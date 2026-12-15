@@ -1,0 +1,29 @@
+const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict')
+const s=fs.readFileSync('assets/app.js','utf8')
+const api=vm.runInNewContext(s.slice(s.indexOf('function lastSunday'),s.indexOf('/** Kullanıcının elle'))+';const normTeam=s=>s.toLowerCase(),lgName=s=>s;'+fs.readFileSync('assets/surprise.js','utf8')+';({htFixtures,htCompare,htPool,htCodes,halfResult})')
+const c={},keys='hh ha fh fa oH oD oA cH cD cA src rel dt'.split(' ')
+for(const k of keys)c[k]=[]
+let n=0
+for(const code in require('../data/manifest.json').leagues){
+ const {cols,rows}=require('../data/leagues/'+code+'.json')
+ for(const r of rows){
+  for(const k of keys)c[k].push(k==='dt'?+r[0].replaceAll('-',''):k==='src'?0:k==='rel'?2:r[cols.indexOf(k)]??-1)
+  n++
+ }
+}
+const now=Date.now(),cut=+new Date(now+10800000).toISOString().slice(0,10).replaceAll('-','')
+const pool=api.htPool(c,n,cut)
+console.log(n,pool.codes.length,pool.counts)
+assert.equal(pool.counts.reduce((a,b)=>a+b),pool.codes.length)
+const fixtures=api.htFixtures({...require('../data/fixtures.json'),live:require('../data/live/fixtures.json')},now)
+console.log(fixtures.length)
+for(const f of fixtures.filter(x=>x.start>now)){
+ const {n,counts}=api.htCompare(pool,f.odds,.03)
+ assert.equal(n,counts.reduce((a,b)=>a+b))
+ console.log(f.day,f.h,f.a,f.odds.join('/'),n,counts.slice(0,4).join('/'),counts.slice(0,4).map(x=>(100*x/n).toFixed(2)).join('/'))
+}
+for(const [i,code] of api.htCodes.entries()){
+ const [h,a]=code.split('/').map(Number)
+ const result=api.halfResult(+(h===1),+(h===2))+'/'+api.halfResult(+(a===1),+(a===2))
+ assert.equal(result,code)
+}

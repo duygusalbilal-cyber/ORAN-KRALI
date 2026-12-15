@@ -364,6 +364,7 @@ const ICON = {
 };
 const VIEWS = [
   { id: 'desk', t: 'Oran Kralı', sub: 'Futbol  /  Tarihsel oran masası', ic: 'dash', short: 'Masa' },
+  { id: 'surprise', t: 'Sürpriz İY/MS', sub: 'Bet365 · Bugün ve yarın · Türkiye saati', ic:'move', short:'Sürpriz' },
   { id: 'form', t: 'Takım karşılaştır', sub: 'Form · gol dağılımı · karşılıklı gol · ikili geçmiş', ic:'stats', short:'Form' },
   { id: 'tracks', t: 'Bet365 zaman çizgisi', sub: 'Maç öncesi • 2018–2026 • bağımsız tarihsel kayıtlar', ic:'move', short:'Zaman' },
   { id: 'multi', t: 'Çoklu analiz', sub: 'Aynı tarih sınırı ile farklı oran gruplarını karşılaştır', ic:'search', short:'Çoklu' },
@@ -403,7 +404,7 @@ function render() {
     info.textContent='Arşivde Açılış* alanı erken, ilk veya zamanı belirsiz tek fiyatı gösterir. Kaynak ayrıntısı maç kartındadır. Tek fiyatlar hareket hesabına girmez.';
     root.before(info);
   }
-  ({ form:teamForm,tracks:trackView,multi:multiView,toto:totoView,guide:guideView,desk: oddsDesk, lab: oddsLab, today: vToday, tools: vTools, manual: vManual, dash: vDash, search: vSearch, move: vMove, stats: vStats, data: vData, src: vSrc })[VIEW](root);
+  ({ surprise:surpriseView, form:teamForm,tracks:trackView,multi:multiView,toto:totoView,guide:guideView,desk: oddsDesk, lab: oddsLab, today: vToday, tools: vTools, manual: vManual, dash: vDash, search: vSearch, move: vMove, stats: vStats, data: vData, src: vSrc })[VIEW](root);
 }
 function emptyDB(root) {
   root.insertAdjacentHTML('beforeend', `<div class="empty"><h3 style="color:var(--tx)">Henüz gerçek veri yüklenmedi</h3>

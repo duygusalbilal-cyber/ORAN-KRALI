@@ -54,7 +54,7 @@ function oddsDesk(root){
   root.innerHTML=`<div class="royal"><div class="r-hero"><div><small>${esc(BK.name)}　/　1X2 ARŞİVİ</small><h2>Oran karşılaştırması</h2>
     <p>${source} Yalnızca sonuçlanmış arşiv maçları.</p><a href="#today">Günlük bülten →</a>　<a href="#lab">Skor hesapla →</a></div>
     <div><strong>${NF(archiveSize)}</strong>arşiv kaydı · ${new Set(all.map(i=>C.lg[i])).size} grup<br>${NF(all.length)} sonuçlanmış maç<br>Son maç ${all.length?dateStr(C.dt[all[0]]):'—'}</div></div>
-    <div class="hubLinks"><a href="#form">Takım formu</a><a href="#tracks">Bet365 fiyat geçmişi</a><a href="#multi">Çoklu analiz</a><a href="#toto">15 maç</a><a href="#guide">Veri rehberi</a></div>
+    <div class="hubLinks"><a href="#surprise">Sürpriz İY/MS</a><a href="#form">Takım formu</a><a href="#tracks">Bet365 fiyat geçmişi</a><a href="#multi">Çoklu analiz</a><a href="#toto">15 maç</a><a href="#guide">Veri rehberi</a></div>
     <div class="card"><div class="r-fields">
     <label>Takım<input id="rq" type="search" placeholder="Takım adı"></label>
     <label>Lig<select id="rl"><option value="">Tüm ligler</option>${DB.leagues.map((l,i)=>`<option value="${i}">${esc(l.country+' · '+l.name)}</option>`).join('')}</select></label>

@@ -212,3 +212,15 @@ tr.click{cursor:pointer}
 .royal .tw{max-width:100%;overflow:auto}
 .royal .chart svg{max-width:100%}
 @media(max-width:650px){.sys{grid-template-columns:16px minmax(54px,1fr) repeat(3,29px) 67px;gap:3px}.sys .btn,.sys select{padding:7px 3px}.hubLinks a{padding:9px;font-size:12px}.royal .grid{grid-template-columns:1fr}}
+.htCard{background:linear-gradient(110deg,#111f2b,#0c151f);margin:12px 0;border:1px solid #304052;border-radius:14px;padding:16px}
+.htCard summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer;gap:10px;font-size:12px;color:#b0bed0}
+.htCard summary>div:last-child{text-align:right;min-width:175px}
+.htCard summary strong{color:#ffda85;font-size:21px}
+.htCard summary h3{margin:6px 0;color:#f2f7ff}
+.htCard small{font-size:12px;color:#afc2d4}
+.htMatrix{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.htMatrix>div{padding:12px;background:#182735;border-radius:9px;font:13px var(--mono)}
+.htMatrix b{color:#81f1de}
+#htResults>.htMatrix{grid-template-columns:repeat(4,1fr)}
+#htDays [aria-pressed=true]{color:#061516;background:#69e6d5}
+@media(max-width:700px){.htCard{padding:10px}.htCard summary{display:block}.htCard summary>div:last-child{text-align:left;margin-top:10px}.htMatrix>div{padding:6px;font-size:11px}.htMatrix b{display:block}.htMatrix small{font-size:10px}#htResults>.htMatrix{grid-template-columns:repeat(2,1fr)}}
