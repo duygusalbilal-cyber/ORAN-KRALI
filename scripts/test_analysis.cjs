@@ -1,0 +1,11 @@
+const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
+const count=vm.runInNewContext(fs.readFileSync('assets/analysis.js','utf8')+';systemCounts');
+const a=Array(15).fill('1');
+const all=count(Array(15).fill('1X2'),a);
+assert.equal(all.reduce((a,b)=>a+b),3**15);
+assert.equal(all[15],1);
+assert.equal(all[14],30);
+assert.equal(count(a,a)[15],1);
+assert.equal(count(a,Array(15).fill('2'))[0],1);
+assert.deepEqual([...count(['1X','12','2'],['1','X','2'])],[0,2,2,0]);
+console.log('15-match distribution OK');

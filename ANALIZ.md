@@ -1,3 +1,5 @@
+> İlk incelemeden sonra takım formu, fiyat grafiği, çoklu analiz ve 15 maç hesaplayıcı eklendi. Güncel sayılar [arşiv notlarında](ARCHIVE.md).
+
 # ORAN KRALI · CortenScore karşılaştırması
 15 Aralık 2026 · Üyeliksiz görülebilen sayfalar ve ORAN-KRALI deposunun veri incelemesi
 

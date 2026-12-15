@@ -42,7 +42,7 @@ const GROUPS = [
   {t:'Karşılıklı Gol', f:['kY','kN'], imp:1},
   {t:'İY Gol Üst/Alt', f:['i05O','i05U','i15O','i15U'], imp:1},
 ];
-const REL = {2:['Doğrulanmış Bet365','real'], 1:['Kullanıcı beyanı Bet365','user'], 0:['Bahisçi belirsiz','unk']};
+const REL = {2:['Bet365 etiketli arşiv','real'], 1:['Kullanıcı beyanı Bet365','user'], 0:['Bahisçi belirsiz','unk']};
 const C = {H:'var(--home)', D:'var(--draw)', A:'var(--away)', acc:'var(--acc)', gold:'var(--gold)'};
 const HEX = {H:'#5b8cff', D:'#b4a5ff', A:'#ff9f5a', acc:'#35d3c0', gold:'#e8b04a', g:'#2fcf7f', r:'#ef5a5a'};
 
@@ -152,33 +152,61 @@ async function loadAll() {
     S.manifest = await r.json();
   } catch (e) { S.err = 'nomanifest'; }
   if (S.manifest) {
+    if (BOOK==='b365') {
+      for(const [i,src,name] of [[1,'snapshot','OddsPortal · ronaldoaf · kayıt zamanı belirsiz'],[2,'vig','VigArchive · ilk ve son fiyat'],[3,'egy','VigArchive · Mısır']]){
+        const meta=Object.values(S.manifest.leagues).find(l=>l.source===src);
+        DB.sources[i]={id:i,name,url:meta?.source_url,rel:2};
+      }
+    }
+    if(S.manifest.total_matches>DB.cap) DB.grow(S.manifest.total_matches);
+    S.failed=[];
     const codes = Object.keys(S.manifest.leagues).sort((a, b) => S.manifest.leagues[b].matches - S.manifest.leagues[a].matches);
     for (const c of codes) DB.league(c, S.manifest.leagues[c]);
     S.total = codes.length;
+    // Shared downloads, with individual JSON fallback for older browsers.
+    const packs=new Map();
+    async function readLeague(code,m){
+      if(m.pack&&typeof DecompressionStream!=='undefined'){
+        if(!packs.has(m.pack))packs.set(m.pack,(async()=>{
+          const response=await fetch(DBASE+'packs/'+m.pack);
+          if(!response.ok||!response.body)return null;
+          return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
+        })().catch(()=>null));
+        const pack=await packs.get(m.pack);
+        if(pack?.[code]?.rows.length===m.matches){
+          const league=pack[code]; delete pack[code]; return league;
+        }
+      }
+      const r=await fetch(DBASE+'leagues/'+code+'.json?v='+(m.sha||''));
+      if(!r.ok)throw Error(code);
+      return r.json();
+    }
     let k = 0;
     const work = async () => {
       while (k < codes.length) {
+        if(k%12===0)await new Promise(r=>setTimeout(r,0));
+        if(k>=codes.length)break;
         const code = codes[k++], m = S.manifest.leagues[code];
         try {
-          const r = await fetch(`${DBASE}leagues/${code}.json?v=${m.sha || ''}`);
-          const j = await r.json(), ci = {}; j.cols.forEach((c, i) => ci[c] = i);
+          const j = await readLeague(code,m), ci = {}; j.cols.forEach((c, i) => ci[c] = i);
           for (const row of j.rows) {
             const rec = {}; for (const c in ci) rec[c] = row[ci[c]];
-            DB.put(rec, code, 0, 2);
+            DB.put(rec, code, ({snapshot:1,vig:2,egy:3})[m.source] || 0, 2);
           }
-        } catch (e) { console.warn('lig yüklenemedi', code, e); }
+        } catch (e) { S.failed.push(code); console.warn('lig yüklenemedi', code, e); }
         S.loaded++; setLoad(S.loaded / S.total);
         setStatus(`Yükleniyor ${S.loaded}/${S.total} lig · ${NF(DB.n)} maç`, 'warn');
       }
     };
-    await Promise.all([work(), work(), work(), work()]);
+    await Promise.all(Array.from({length:6}, work));
   }
   await IDB.open();
   S.imports = await IDB.all();
   for (const im of S.imports) applyImport(im, null);
   S.ready = true; DB.ver++;
   const real = countRel(2);
-  if (DB.n) setStatus(`${NF(real)} gerçek Bet365 maçı${DB.n - real ? ' · ' + NF(DB.n - real) + ' içe aktarım' : ''}`, 'ok');
+  if (S.failed?.length) setStatus(NF(DB.n)+' maç · yüklenemeyen lig '+S.failed.length,'warn');
+  else if (DB.n) setStatus(`${NF(real)} gerçek Bet365 maçı${DB.n - real ? ' · ' + NF(DB.n - real) + ' içe aktarım' : ''}`, 'ok');
   else setStatus('Veritabanı boş', 'err');
   render();
 }
@@ -336,6 +364,11 @@ const ICON = {
 };
 const VIEWS = [
   { id: 'desk', t: 'Oran Kralı', sub: 'Futbol  /  Tarihsel oran masası', ic: 'dash', short: 'Masa' },
+  { id: 'form', t: 'Takım karşılaştır', sub: 'Form · gol dağılımı · karşılıklı gol · ikili geçmiş', ic:'stats', short:'Form' },
+  { id: 'tracks', t: 'Bet365 zaman çizgisi', sub: 'Maç öncesi • 2018–2026 • bağımsız tarihsel kayıtlar', ic:'move', short:'Zaman' },
+  { id: 'multi', t: 'Çoklu analiz', sub: 'Aynı tarih sınırı ile farklı oran gruplarını karşılaştır', ic:'search', short:'Çoklu' },
+  { id: 'toto', t: '15 maç hesabı', sub: 'Tam sistem dağılımı · elle girilen sonuçlar', ic:'tools', short:'15 maç' },
+  { id: 'guide', t: 'Yöntem ve sözlük', sub: 'Kaynaklar, örneklem ve sınırlamalar', ic:'data', short:'Rehber' },
   { id: 'lab', t: 'Hesaplayıcılar', sub: 'Marj, olasılık, oran değişimi ve Poisson skor modeli', ic: 'stats', short: 'Hesap' },
   { id: 'today', t: 'Bugünün Maçları', sub: 'Günlük bülten ve benzer geçmiş maçlar', ic: 'today', short: 'Bugün' },
   { id: 'tools', t: 'Araçlar', sub: 'Güvenilir maçlar, oran hareketi arama, takım & karşılaşma, tahmin günlüğü', ic: 'tools', short: 'Araçlar' },
@@ -356,14 +389,21 @@ function nav() {
   for (const b of document.querySelectorAll('[data-v]')) b.onclick = () => { VIEW = b.dataset.v; location.hash = VIEW; render(); window.scrollTo(0, 0); };
 }
 function render() {
+  document.querySelector('.archive-info')?.remove();
   nav(); const v = VIEWS.find(x => x.id === VIEW);
   $('#title').textContent = v.t; $('#subtitle').textContent = v.sub;
   $('#bookbar').innerHTML = Object.entries(BOOKS).map(([k, b]) => `<button data-book="${k}" class="${k === BOOK ? 'on' : ''}">${b.name}</button>`).join('');
   $('#bookbar').querySelectorAll('[data-book]').forEach(x => x.onclick = () => { if (x.dataset.book !== BOOK) setBook(x.dataset.book); });
   document.querySelector('.brand small').textContent = BK.name.toUpperCase() + ' ARŞİVİ';
   const root = $('#view'); root.innerHTML = '';
+  $('#bnav .on')?.scrollIntoView({block:'nearest',inline:'nearest'});
   if (!S.ready) { root.innerHTML = `<div class="empty">Veritabanı yükleniyor…<div class="progress"><i style="width:${S.total ? 100 * S.loaded / S.total : 5}%"></i></div></div>`; return; }
-  ({ desk: oddsDesk, lab: oddsLab, today: vToday, tools: vTools, manual: vManual, dash: vDash, search: vSearch, move: vMove, stats: vStats, data: vData, src: vSrc })[VIEW](root);
+  if(BOOK==='b365'&&['manual','today','move','tools','search','stats','data','dash'].includes(VIEW)){
+    const info=document.createElement('div');info.className='note info archive-info';
+    info.textContent='Arşivde Açılış* alanı erken, ilk veya zamanı belirsiz tek fiyatı gösterir. Kaynak ayrıntısı maç kartındadır. Tek fiyatlar hareket hesabına girmez.';
+    root.before(info);
+  }
+  ({ form:teamForm,tracks:trackView,multi:multiView,toto:totoView,guide:guideView,desk: oddsDesk, lab: oddsLab, today: vToday, tools: vTools, manual: vManual, dash: vDash, search: vSearch, move: vMove, stats: vStats, data: vData, src: vSrc })[VIEW](root);
 }
 function emptyDB(root) {
   root.insertAdjacentHTML('beforeend', `<div class="empty"><h3 style="color:var(--tx)">Henüz gerçek veri yüklenmedi</h3>
@@ -1203,7 +1243,7 @@ function matchModal(i) {
   const C = DB.cols, r = res(i), L = DB.leagues[C.lg[i]], src = DB.sources[C.src[i]];
   const ob = (o, lbl, col) => { const a = C['o' + o][i], b = C['c' + o][i], mx = Math.max(a || 0, b || 0, 1);
     return `<div style="margin:8px 0"><div class="row" style="justify-content:space-between;font-size:12px"><span>${lbl}</span><span class="mono">${F2(a)} → ${F2(b)} ${mvHtml(i, o)}</span></div>
-      <div class="hb" style="grid-template-columns:56px 1fr 44px;margin:3px 0"><span class="muted">Açılış*</span><div class="tr"><i style="width:${100 * (a || 0) / mx}%;background:${col};opacity:.5"></i></div><span class="v">${F2(a)}</span></div>
+      <div class="hb" style="grid-template-columns:56px 1fr 44px;margin:3px 0"><span class="muted">${BOOK==='b365'&&C.src[i]===1?'Tek kayıt':BOOK==='b365r'||(BOOK==='b365'&&[2,3].includes(C.src[i]))?'İlk':'Erken'}</span><div class="tr"><i style="width:${100 * (a || 0) / mx}%;background:${col};opacity:.5"></i></div><span class="v">${F2(a)}</span></div>
       <div class="hb" style="grid-template-columns:56px 1fr 44px;margin:3px 0"><span class="muted">Kapanış</span><div class="tr"><i style="width:${100 * (b || 0) / mx}%;background:${col}"></i></div><span class="v">${F2(b)}</span></div></div>`; };
   $('#modalBody').innerHTML = `<h3>${esc(L.country)} ${esc(L.name)} · ${esc(DB.seasons[C.se[i]])}<button class="btn sm" id="mx" style="margin-left:auto">✕</button></h3>
     <div style="font-size:20px;font-weight:650">${esc(DB.teams[C.ht[i]])} <span class="mono" style="color:var(--acc)">${r ? C.fh[i] + ' - ' + C.fa[i] : 'vs'}</span> ${esc(DB.teams[C.at[i]])}</div>

@@ -1,5 +1,7 @@
 # ORAN KRALI · Odds Intelligence — Bet365 Tarihsel Oran Araştırma Platformu
 
+**Güncel kapsam** · [Ek kaynaklar, dönemler, lisanslar ve testler](ARCHIVE.md). 440.920 maçlık sürümde Dünya ligleri ve VigArchive ekleri bulunur. Aşağıdaki Football-Data açıklamaları yalnızca ana veri akışını anlatır.
+
 Gerçek tarihsel **Bet365** oranlarıyla geçmiş maçları filtreleme, açılış/kapanış oran hareketini inceleme ve istatistiksel analiz yapma platformu. Örnek ya da sahte veri içermez.
 
 ## Veri kaynağı
