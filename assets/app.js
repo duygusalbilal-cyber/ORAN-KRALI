@@ -5,7 +5,7 @@
 'use strict';
 
 /* ============================ BAHİSÇİ ============================ */
-const BOOKS = { b365: { name: 'Bet365', pfx: 'B365', base: 'data/' }, b365r: { name: 'Bet365 Gerçek', pfx: 'B365', base: 'data/books/b365r/' }, bw: { name: 'bwin', pfx: 'BW', base: 'data/books/bw/' }, bv: { name: 'BetVictor', pfx: 'BV', base: 'data/books/bv/' } };
+const BOOKS = { b365: { name: 'Bet365', pfx: 'B365', base: 'data/' }, b365r: { name: 'Bet365 İlk Kayıt', pfx: 'B365', base: 'data/books/b365r/' }, bw: { name: 'bwin', pfx: 'BW', base: 'data/books/bw/' }, bv: { name: 'BetVictor', pfx: 'BV', base: 'data/books/bv/' } };
 const BOOK = (() => { let b = new URLSearchParams(location.search).get('b'); if (!BOOKS[b]) { try { b = localStorage.getItem('oi_book'); } catch {} } return BOOKS[b] ? b : 'b365'; })();
 const BK = BOOKS[BOOK], DBASE = BK.base;
 function setBook(b) { try { localStorage.setItem('oi_book', b); } catch {} const u = new URL(location.href); u.searchParams.set('b', b); location.href = u.toString(); }
@@ -145,7 +145,7 @@ function setStatus(txt, cls = '') { const el = $('#status'); el.className = 'pil
 function setLoad(p) { $('#loadbar').style.width = (p * 100) + '%'; if (p >= 1) setTimeout(() => $('#loadbar').style.width = '0', 600); }
 
 async function loadAll() {
-  DB.sources[0] = { id: 0, name: 'football-data.co.uk · ' + BK.name, url: 'https://www.football-data.co.uk/data.php', rel: 2 };
+  DB.sources[0] = BOOK === 'b365r' ? {id:0,name:'OddsPapi · Bet365',url:'https://oddspapi.io',rel:2} : { id: 0, name: 'football-data.co.uk · ' + BK.name, url: 'https://www.football-data.co.uk/data.php', rel: 2 };
   try {
     const r = await fetch(DBASE + 'manifest.json', { cache: 'no-cache' });
     if (!r.ok) throw new Error('manifest ' + r.status);
@@ -335,7 +335,9 @@ const ICON = {
   src: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h12l4 4v12H4z"/><path d="M8 12h8M8 16h6M8 8h4"/></svg>',
 };
 const VIEWS = [
-  { id: 'today', t: 'Bugünün Maçları', sub: 'Günün maçları ve Bet365 açılış oranları → aynı oranlı geçmiş maçlar nasıl bitti', ic: 'today', short: 'Bugün' },
+  { id: 'desk', t: 'Oran Kralı', sub: 'Futbol  /  Tarihsel oran masası', ic: 'dash', short: 'Masa' },
+  { id: 'lab', t: 'Hesaplayıcılar', sub: 'Marj, olasılık, oran değişimi ve Poisson skor modeli', ic: 'stats', short: 'Hesap' },
+  { id: 'today', t: 'Bugünün Maçları', sub: 'Günlük bülten ve benzer geçmiş maçlar', ic: 'today', short: 'Bugün' },
   { id: 'tools', t: 'Araçlar', sub: 'Güvenilir maçlar, oran hareketi arama, takım & karşılaşma, tahmin günlüğü', ic: 'tools', short: 'Araçlar' },
   { id: 'manual', t: 'Oran Gir', sub: 'Oranları seç → birebir aynı oranlarla açılmış geçmiş maçlar', ic: 'search', short: 'Oran Gir' },
   { id: 'dash', t: 'Panel', sub: 'Veritabanı özeti ve kapsam', ic: 'dash', short: 'Panel' },
@@ -346,8 +348,8 @@ const VIEWS = [
   { id: 'src', t: 'Kaynak Araştırması', sub: 'İncelenen ücretsiz ve ücretli kaynaklar', ic: 'src', short: 'Kaynak' },
 ];
 /** Menüde gösterilmeyen sekmeler (kod duruyor; geri açmak için listeden çıkarmak yeterli) */
-const HIDDEN = ['tools', 'dash', 'search', 'move', 'stats', 'data', 'src'];
-let VIEW = (location.hash || '#today').slice(1); if (HIDDEN.includes(VIEW)) VIEW = 'today'; if (!VIEWS.find(v => v.id === VIEW)) VIEW = 'today';
+const HIDDEN = ['src'];
+let VIEW = (location.hash || '#desk').slice(1); if (HIDDEN.includes(VIEW)) VIEW = 'today'; if (!VIEWS.find(v => v.id === VIEW)) VIEW = 'today';
 function nav() {
   const mk = small => VIEWS.filter(v => !HIDDEN.includes(v.id)).map(v => `<button data-v="${v.id}" class="${v.id === VIEW ? 'on' : ''}">${ICON[v.ic]}${small ? v.short : v.t}</button>`).join('');
   $('#nav').innerHTML = mk(false); $('#bnav').innerHTML = mk(true);
@@ -361,7 +363,7 @@ function render() {
   document.querySelector('.brand small').textContent = BK.name.toUpperCase() + ' ARŞİVİ';
   const root = $('#view'); root.innerHTML = '';
   if (!S.ready) { root.innerHTML = `<div class="empty">Veritabanı yükleniyor…<div class="progress"><i style="width:${S.total ? 100 * S.loaded / S.total : 5}%"></i></div></div>`; return; }
-  ({ today: vToday, tools: vTools, manual: vManual, dash: vDash, search: vSearch, move: vMove, stats: vStats, data: vData, src: vSrc })[VIEW](root);
+  ({ desk: oddsDesk, lab: oddsLab, today: vToday, tools: vTools, manual: vManual, dash: vDash, search: vSearch, move: vMove, stats: vStats, data: vData, src: vSrc })[VIEW](root);
 }
 function emptyDB(root) {
   root.insertAdjacentHTML('beforeend', `<div class="empty"><h3 style="color:var(--tx)">Henüz gerçek veri yüklenmedi</h3>

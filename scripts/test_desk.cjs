@@ -1,0 +1,15 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
+const {scoreModel,oddsMarket}=vm.runInNewContext(fs.readFileSync('assets/desk.js','utf8')+';({scoreModel,oddsMarket})')
+const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-10)
+for(const [a,b] of [[0,0],[1,1],[1.4,0.8],[8,8],[0,8]]){
+ const {result:r,cells}=scoreModel(a,b)
+ close(r[0]+r[1]+r[2],1)
+ close(r[4],(1-Math.exp(-a))*(1-Math.exp(-b)))
+ close(r[3],1-Math.exp(-a-b)*(1+a+b+(a+b)**2/2))
+ close(cells[0],Math.exp(-a-b))
+ close(r[0],scoreModel(b,a).result[2])
+}
+const m=oddsMarket([2,3,4])
+close(m.margin,1/12)
+close(m.fair.reduce((x,y)=>x+y),1)
+console.log('OK')
