@@ -7,12 +7,12 @@ function oddsVector(v){
  const sum=1/v[0]+1/v[1]+1/v[2];
  return v.map(x=>1/x/sum);
 }
-function htPool(c,n,cut,closing=false){
+function htPool(c,n,cut,closing='best'){
  const codes=[],indices=[],prices=[],raw=[],counts=Array(9).fill(0);
  for(let i=0;i<n;i++){
   if(c.src[i]>3||c.rel[i]!==2||c.dt[i]>=cut||c.hh[i]<0||c.ha[i]<0||c.fh[i]<c.hh[i]||c.fa[i]<c.ha[i])continue;
   let v=[c.cH[i],c.cD[i],c.cA[i]];
-  if(!closing&&!validOdds(v))v=[c.oH[i],c.oD[i],c.oA[i]];
+  if(closing===false||(closing==='best'&&!validOdds(v)))v=[c.oH[i],c.oD[i],c.oA[i]];
   if(!validOdds(v))continue;
   const k=htCodes.indexOf(halfResult(c.hh[i],c.ha[i])+'/'+halfResult(c.fh[i],c.fa[i]));
   counts[k]++;codes.push(k);indices.push(i);prices.push(...oddsVector(v));raw.push(...v.map(x=>Math.round(x*100)));
@@ -36,13 +36,14 @@ function htFixtures(fx,now){
   const tr=live?null:ukToTr(r.d,r.t);
   const start=Date.parse(live?r.start:tr.d+'T'+tr.t+':00+03:00');
   if(!Number.isFinite(start)||!days.includes(trDay(start)))continue;
-  const close=[r.cH,r.cD,r.cA],use=validOdds(close);
-  const odds=use?close:[r.oH,r.oD,r.oA];
+  const truth=live&&start<=now?fx.truth?.[r.id]:null;
+  const q=truth||r,opening=[q.oH,q.oD,q.oA],close=[q.cH,q.cD,q.cA],use=validOdds(close);
+  const odds=use?close:opening;
   if(!validOdds(odds))continue;
   const name=x=>normTeam(x.replace(/\b(FC|CF|AFC|SC)\b/gi,''));
   const key=[trDay(start),name(r.h),name(r.a)].join('|');
-  const row={h:r.h,a:r.a,start,day:days.indexOf(trDay(start)),odds,source:live?'OddsPapi':'Football-Data',league:live?r.tour:lgName(r.lg)||r.lg,stamp:live?(use?r.lastAt:r.openAt):fx.generated_at,early:!use};
-  if(!map.has(key)||Date.parse(row.stamp)>Date.parse(map.get(key).stamp))map.set(key,row);
+  const row={opening,close,confirmed:!!truth&&use,h:r.h,a:r.a,start,day:days.indexOf(trDay(start)),odds,source:live?'OddsPapi':'Football-Data',league:live?r.tour:lgName(r.lg)||r.lg,stamp:live?(use?r.lastAt:r.openAt):fx.generated_at,early:!use};
+  if(!map.has(key)||row.confirmed||(!map.get(key).confirmed&&(Number(use)>Number(!map.get(key).early)||(use===!map.get(key).early&&Date.parse(row.stamp)>Date.parse(map.get(key).stamp)))))map.set(key,row);
  }
  return [...map.values()];
 }
@@ -53,9 +54,9 @@ async function surpriseView(root){
  root.innerHTML='<div id="surprises" class="royal"><div class="card">Bültenler kontrol ediliyor…</div></div>';
  const el=$('#surprises');
  const read=async url=>{const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error();return r.json()};
- const [live,files]=await Promise.allSettled([read('data/live/fixtures.json'),read('data/fixtures.json')]);
+ const [live,files,truth]=await Promise.allSettled([read('data/live/fixtures.json'),read('data/fixtures.json'),read('data/live/true_odds.json')]);
  if(!el.isConnected)return;
- const fx={...(files.value||{rows:[]}),live:live.value||{rows:[]}};
+ const fx={truth:truth.value?.rows,...(files.value||{rows:[]}),live:live.value||{rows:[]}};
  let fixtures=htFixtures(fx,Date.now());
  const now=Date.now(),days=[trDay(now),trDay(now+86400000)];
  const stamp=t=>t&&Number.isFinite(Date.parse(t))?new Date(t).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul',dateStyle:'short',timeStyle:'short'}):'—';
@@ -67,49 +68,64 @@ async function surpriseView(root){
  <div class="r-fields"><label>Sonuç<select id="htPick"><option value="-1">En sık sürpriz</option>${htCodes.map((v,i)=>`<option value="${i}">${v}</option>`).join('')}</select></label>
  <label>Fark<select id="htTol"><option value="0" selected>Birebir oranlar</option>${[1,2,3,5,8].map(t=>`<option value="${t}">±${t} yüzde puan</option>`).join('')}</select></label>
  <label>Durum<select id="htState"><option value="next">Başlamamış</option><option value="all">Tüm bülten</option></select></label>
- <label>Arşiv fiyatı<select id="htCost"><option value="best">Son mevcut</option><option value="close">Sadece kapanış</option></select></label>
  <label>Örneklem<select id="htMin"><option value="0">Hepsi</option><option>50</option><option>100</option><option>500</option></select></label></div>
  <p>Türkiye saati · Bülten güncellemeleri　OddsPapi <span id="htStamp">${stamp(fx.live.generated_at)}</span>　/　Football-Data ${stamp(fx.generated_at)}. Bülten dakikada bir kontrol edilir. Oran saatleri maç bazındadır.</p>
  ${live.status==='rejected'||files.status==='rejected'?'<p role="alert">Bir veya daha fazla bülten yüklenemedi. Liste eksik olabilir.</p>':''}
  <div id="htResults"></div></div>`;
  let day=2;
  function draw(){
-  const cut=+days[0].replaceAll('-',''),closing=$('#htCost').value==='close';
-  if(!pools.has(closing))pools.set(closing,htPool(DB.cols,DB.n,cut,closing));
-  const pool=pools.get(closing),total=pool.codes.length,chosen=+$('#htPick').value,tol=+$('#htTol').value/100,min=+$('#htMin').value;
+  const cut=+days[0].replaceAll('-','');
+  const pair=[false,true].map(closing=>{
+   if(!pools.has(closing))pools.set(closing,htPool(DB.cols,DB.n,cut,closing));
+   return pools.get(closing);
+  });
+  const chosen=+$('#htPick').value,tol=+$('#htTol').value/100,min=+$('#htMin').value;
   el.querySelectorAll('[data-day]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.day===day));
   const ranked=[];
   for(const f of fixtures){
    if((day!==2&&day!==f.day)||($('#htState').value==='next'&&f.start<=Date.now()))continue;
-   const {n,counts}=htCompare(pool,f.odds,tol);
-   if(n<min)continue;
-   const k=chosen<0?top(counts,4):chosen;
-   ranked.push({...f,n,counts,k,share:n?counts[k]/n:-1});
+   const sides=[f.opening,f.close].map((odds,i)=>{
+    const label=i?(f.confirmed?'Kapanış':'Son görülen → Kapanış'):'Açılış';
+    if(!validOdds(odds))return {label:i?'Kapanış':label,n:0,share:-1};
+    const {n,counts}=htCompare(pair[i],odds,tol);
+    const k=chosen<0?top(counts,4):chosen;
+    return {label,odds,n,counts,k,share:n?counts[k]/n:-1};
+   });
+   if(!sides.some(x=>x.n>=min))continue;
+   const score=Math.max(...sides.map(x=>x.n&&x.n>=min?x.share+(x.n>=50?2:0):-1));
+   ranked.push({...f,sides,score});
   }
-  ranked.sort((a,b)=>Number(b.n>=50)-Number(a.n>=50)||b.share-a.share||b.n-a.n);
+  ranked.sort((a,b)=>b.score-a.score||a.start-b.start);
+  function preview(x){
+   const {label,odds,n,k,counts}=x;
+   return `<div class="htSide"><b>${label}</b>${!odds?'<p>Oran yok</p>':`<p class="mono">${odds.map(v=>v.toFixed(2)).join(' / ')}</p>
+    <strong>${!n?'Eşleşme yok':chosen<0&&!counts[k]?'Sürpriz yok':htCodes[k]+' · '+pct(counts[k],n)}</strong>
+    <br>${NF(counts[k])} / ${NF(n)} maç ${n&&n<50?'· Az örnek':''}
+    ${n?`<br>En sık İY/MS · ${htCodes[top(counts,9)]} ${pct(Math.max(...counts),n)}`:''}`}</div>`;
+  }
+  function matrix({label,n,counts,k},i){
+   if(!n)return '';
+   return `<h4>${label} · ${htCodes[k]} · %95 Wilson aralığı ${wilson(counts[k],n).map(v=>pct(v,1)).join(' – ')}</h4>
+    <div class="htMatrix">${counts.map((v,j)=>`<div><b>${htCodes[j]}</b>　${pct(v,n)}<br><small>${NF(v)} / ${NF(n)}</small></div>`).join('')}</div>
+    <div class="htExamples" data-side="${i}"></div>`;
+  }
   function detail(r){
-   const {n,counts,k}=r,hit=counts[k],fav=top(counts,9);
-   const band=n?wilson(hit,n).map(v=>pct(v,1)).join(' – '):'—';
-   return `<details class="htCard"><summary><div><small>${stamp(new Date(r.start).toISOString())} · ${esc(r.league)} ${r.start<=Date.now()?'· Başlama saati geçti':''}</small><h3>${esc(r.h)} – ${esc(r.a)}</h3><span class="mono">${r.odds.map(x=>x.toFixed(2)).join(' / ')}</span> · ${r.early?'Erken':'Son'} · ${r.source} · ${stamp(r.stamp)}</div>
-   <div><small>${n?'En sık İY/MS · '+htCodes[fav]+' '+pct(counts[fav],n):'Eşleşme yok'}</small><strong>${n&&(hit||chosen>=0)?htCodes[k]+'　'+pct(hit,n):'—'}</strong>${NF(hit)} / ${NF(n)} maç ${n<50?'· Az örnek':''} ▾</div></summary>
-   <p>Seçilen sonuç için %95 Wilson aralığı ${band}. ${n?'Arşiv genelinde '+htCodes[k]+' '+pct(pool.counts[k],total)+'.':''}</p>
-   <div class="htMatrix">${counts.map((v,i)=>`<div><b>${htCodes[i]}</b>　${pct(v,n)}<br><small>${NF(v)} / ${NF(n)}</small></div>`).join('')}</div>
-   <div class="htExamples"></div></details>`;
+   return `<details class="htCard"><summary><div><small>${stamp(new Date(r.start).toISOString())} · ${esc(r.league)}</small><h3>${esc(r.h)} – ${esc(r.a)}</h3>${r.source} · ${stamp(r.stamp)} ▾</div>
+   ${r.sides.map(preview).join('')}</summary>${r.sides.map(matrix).join('')}</details>`;
   }
-  const k=chosen<0?top(pool.counts,4):chosen;
-  $('#htResults').innerHTML=`<p><b>${NF(total)} uygun geçmiş maç</b> · ${ranked.length} bülten maçı. Arşivde ${htCodes[k]}　${NF(pool.counts[k])} kez (${pct(pool.counts[k],total)}).</p>
-  <div class="htMatrix">${pool.counts.slice(0,4).map((v,i)=>`<button class="btn" data-focus="${i}">${htCodes[i]}　${pct(v,total)}</button>`).join('')}</div>
-  <p>Her maçta 2/1, 1/2, 2/0 ve 1/0 arasından en sık görülen veya seçtiğin sonuç gösterilir. Sıralama geçmiş sıklığa göredir. 50’den az örnek en altta. Maça dokunarak dokuz sonucu incele.</p>
-  ${ranked.map(detail).join('')||'<div class="empty">Bu filtrede maç yok. Tüm bülteni veya diğer günü seçebilirsin.</div>'}
-  <p>Yalnızca bugünden önce İY ve MS skorları bulunan arşiv maçları kullanılır. ${tol===0?'Birebir eşleşmede Bet365 1, X ve 2 oranlarının üçü de iki ondalık basamakta aynı olmalıdır.':'Bet365 1X2 ters oranları toplamlarına bölünür. Üç olasılık da seçilen fark içinde olmalıdır.'} Ligler birlikte taranır. Son mevcut modunda kapanış yoksa referans fiyatı kullanılır. Yüzdeler geçmiş sıklıklardır, tahmin garantisi vermez.</p>`;
+  $('#htResults').innerHTML=`<p>${ranked.length} bülten maçı · Arşivde ${NF(pair[0].codes.length)} açılış ve ${NF(pair[1].codes.length)} kapanış kaydı</p>
+  <div class="htMatrix">${htCodes.slice(0,4).map((v,i)=>`<button class="btn" data-focus="${i}">${v}<br>Açılış ${pct(pair[0].counts[i],pair[0].codes.length)}<br>Kapanış ${pct(pair[1].counts[i],pair[1].codes.length)}</button>`).join('')}</div>
+  <p>Açılış için ilk kaydedilen oran, kapanış için doğrulanana kadar son görülen oran kullanılır. Her sütun kendi arşiviyle karşılaştırılır. ${tol===0?'Birebir eşleşmede 1, X ve 2 oranlarının üçü de iki ondalıkta aynı olmalıdır.':'Fark, marjı çıkarılmış üç olasılığa ayrı ayrı uygulanır.'} Örneklem sınırını bir sütunun geçmesi yeterlidir. Yüzdeler geçmiş sıklıklardır.</p>
+  ${ranked.map(detail).join('')||'<div class="empty">Bu filtrede maç yok.</div>'}`;
   el.querySelectorAll('[data-focus]').forEach(b=>b.onclick=()=>{$('#htPick').value=b.dataset.focus;draw()});
   el.querySelectorAll('.htCard').forEach((card,i)=>card.ontoggle=()=>{
-   const box=card.querySelector('.htExamples');
+   for(const box of card.querySelectorAll('.htExamples')){
    if(!card.open||box.childElementCount)return;
-   const r=ranked[i],c=DB.cols;
+   const side=+box.dataset.side,r=ranked[i].sides[side],pool=pair[side],c=DB.cols;
    const hits=htCompare(pool,r.odds,tol,true).rows.filter(j=>halfResult(c.hh[j],c.ha[j])+'/'+halfResult(c.fh[j],c.fa[j])===htCodes[r.k]).sort((a,b)=>c.dt[b]-c.dt[a]).slice(0,10);
    box.innerHTML=hits.map(j=>`<button class="fixtureLink" data-past="${j}">${dateStr(c.dt[j])} · ${esc(DB.teams[c.ht[j]])} – ${esc(DB.teams[c.at[j]])} · İY ${c.hh[j]}–${c.ha[j]} · MS ${c.fh[j]}–${c.fa[j]}</button>`).join('');
    box.onclick=e=>{const b=e.target.closest('[data-past]');if(b)matchModal(+b.dataset.past)};
+   }
   });
  }
  el.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{day=+b.dataset.day;draw()});

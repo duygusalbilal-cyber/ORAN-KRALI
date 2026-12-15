@@ -224,3 +224,9 @@ tr.click{cursor:pointer}
 #htResults>.htMatrix{grid-template-columns:repeat(4,1fr)}
 #htDays [aria-pressed=true]{color:#061516;background:#69e6d5}
 @media(max-width:700px){.htCard{padding:10px}.htCard summary{display:block}.htCard summary>div:last-child{text-align:left;margin-top:10px}.htMatrix>div{padding:6px;font-size:11px}.htMatrix b{display:block}.htMatrix small{font-size:10px}#htResults>.htMatrix{grid-template-columns:repeat(2,1fr)}}
+.htCard summary{display:grid;grid-template-columns:1.4fr 1fr 1fr}
+.htCard summary .htSide{padding:10px;border-left:2px solid #56dfb3;background:#101e2c;border-radius:6px}
+.htCard summary .htSide:last-child{min-width:0;text-align:left;border-color:#ffda85}
+.htSide p{margin:6px 0;color:#fff}
+.htCard summary .htSide strong{font-size:16px}
+@media(max-width:800px){.htCard summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.htCard summary>div:first-child{grid-column:1/-1}.htCard summary .htSide:last-child{margin:0}.htCard summary .htSide{padding:6px;align-self:stretch;overflow-wrap:anywhere}}

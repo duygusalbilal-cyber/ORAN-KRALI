@@ -33,3 +33,13 @@ assert.equal(api.htCompare(exact,[2,3,4.02],0).n,0)
 const i=pool.indices[0]
 const sample=['H','D','A'].map(k=>c[(c.cH[i]>1&&c.cD[i]>1&&c.cA[i]>1?'c':'o')+k][i])
 assert.ok(api.htCompare(pool,sample,0,true).rows.includes(i))
+const openPool=api.htPool(c,n,cut,false),closePool=api.htPool(c,n,cut,true)
+for(const [set,prefix] of [[openPool,'o'],[closePool,'c']]){
+ set.indices.forEach((idx,j)=>{
+  for(const [k,key] of ['H','D','A'].entries()){
+   assert.ok(c[prefix+key][idx]>1)
+   assert.equal(set.raw[j*3+k],Math.round(c[prefix+key][idx]*100))
+  }
+ })
+ console.log(prefix,set.codes.length)
+}
