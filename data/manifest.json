@@ -6875,11 +6875,11 @@
    "type": "extra"
   },
   "JPN": {
-   "matches": 317,
+   "matches": 319,
    "first": "2025-08-16",
-   "last": "2026-12-13",
+   "last": "2026-12-16",
    "coverage": {
-    "n": 317,
+    "n": 319,
     "pre1x2": 0.0,
     "close1x2": 100.0,
     "ht": 0.0,
@@ -6902,7 +6902,7 @@
      "closeAH": 0.0
     },
     "2026/27": {
-     "n": 187,
+     "n": 189,
      "pre1x2": 0.0,
      "close1x2": 100.0,
      "ht": 0.0,
@@ -6913,8 +6913,8 @@
      "closeAH": 0.0
     }
    },
-   "bytes": 48840,
-   "sha": "ca23bb1298",
+   "bytes": 49148,
+   "sha": "2ea1fe2145",
    "country": "Japonya",
    "name": "J1 League",
    "source": "football-data.co.uk",
@@ -7016,11 +7016,11 @@
    "type": "extra"
   },
   "POL": {
-   "matches": 434,
+   "matches": 436,
    "first": "2025-08-15",
-   "last": "2026-12-14",
+   "last": "2026-12-17",
    "coverage": {
-    "n": 434,
+    "n": 436,
     "pre1x2": 0.0,
     "close1x2": 100.0,
     "ht": 0.0,
@@ -7043,7 +7043,7 @@
      "closeAH": 0.0
     },
     "2026/27": {
-     "n": 160,
+     "n": 162,
      "pre1x2": 0.0,
      "close1x2": 100.0,
      "ht": 0.0,
@@ -7054,8 +7054,8 @@
      "closeAH": 0.0
     }
    },
-   "bytes": 66502,
-   "sha": "c89f435e98",
+   "bytes": 66812,
+   "sha": "fbed69de9e",
    "country": "Polonya",
    "name": "Ekstraklasa",
    "source": "football-data.co.uk",
@@ -24165,10 +24165,10 @@
   "cahH",
   "cahA"
  ],
- "generated_at": "2026-12-18T08:59:26Z",
- "total_matches": 440928,
+ "generated_at": "2026-12-18T13:01:09Z",
+ "total_matches": 440932,
  "last_run": {
-  "added": 0,
+  "added": 4,
   "dup": 16885,
   "filled": 0,
   "corrected": 0,
@@ -24191,7 +24191,7 @@
   "url": "https://www.football-data.co.uk/fixtures.csv",
   "matches": 9,
   "with_odds": 9,
-  "at": "2026-12-18T08:59:26Z"
+  "at": "2026-12-18T13:01:09Z"
  },
  "schema": 3,
  "book": "b365",

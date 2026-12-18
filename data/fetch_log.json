@@ -1,11 +1,11 @@
 {
- "generated_at": "2026-12-18T08:59:26Z",
+ "generated_at": "2026-12-18T13:01:09Z",
  "summary": {
   "files": 60,
   "errors": 0,
   "books": {
    "b365": {
-    "added": 0,
+    "added": 4,
     "dup": 16885,
     "filled": 0,
     "corrected": 0,
@@ -16,14 +16,14 @@
     "dup": 10927,
     "filled": 0,
     "corrected": 0,
-    "skipped_no_odds": 64400
+    "skipped_no_odds": 64404
    },
    "bv": {
     "added": 0,
     "dup": 10915,
     "filled": 0,
     "corrected": 0,
-    "skipped_no_odds": 64412
+    "skipped_no_odds": 64416
    }
   }
  },
@@ -542,11 +542,11 @@
    "url": "https://www.football-data.co.uk/new/JPN.csv",
    "status": "ok",
    "odds_rows": {
-    "b365": 317,
+    "b365": 319,
     "bw": 0,
     "bv": 0
    },
-   "rows": 4710
+   "rows": 4712
   },
   {
    "url": "https://www.football-data.co.uk/new/MEX.csv",
@@ -572,11 +572,11 @@
    "url": "https://www.football-data.co.uk/new/POL.csv",
    "status": "ok",
    "odds_rows": {
-    "b365": 434,
+    "b365": 436,
     "bw": 0,
     "bv": 0
    },
-   "rows": 4242
+   "rows": 4244
   },
   {
    "url": "https://www.football-data.co.uk/new/ROU.csv",
