@@ -3702,7 +3702,7 @@
   "url": "https://www.football-data.co.uk/fixtures.csv",
   "matches": 179,
   "with_odds": 178,
-  "at": "2026-12-19T01:05:07Z"
+  "at": "2026-12-19T02:51:58Z"
  },
  "book": "bv",
  "book_name": "BetVictor",
@@ -3724,7 +3724,7 @@
   "cA"
  ],
  "schema": 3,
- "generated_at": "2026-12-19T01:05:08Z",
+ "generated_at": "2026-12-19T02:51:58Z",
  "total_matches": 157062,
  "last_run": {
   "added": 0,
