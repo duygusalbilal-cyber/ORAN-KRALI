@@ -32,8 +32,10 @@ jobs:
         with:
           python-version: "3.12"
       - name: football-data.co.uk verilerini indir ve birleştir
+        env:
+          FULL_SCAN: ${{ github.event.inputs.full }}
         run: |
-          if [ "${{ github.event.inputs.full }}" = "true" ] || [ ! -f data/manifest.json ]; then
+          if [ "$FULL_SCAN" = "true" ] || [ ! -f data/manifest.json ]; then
             python3 scripts/build_data.py --full
           else
             python3 scripts/build_data.py
